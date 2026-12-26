@@ -1,0 +1,192 @@
+#pragma once
+#include <juce_audio_basics/juce_audio_basics.h>
+#include <juce_dsp/juce_dsp.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+// Port of engine.py. No allocation after prepare().
+class Brain
+{
+public:
+    static constexpr int order = 11, size = 1 << order, hop = size / 4;
+    static constexpr int maxVoices = 33, slots = 2 * maxVoices;
+
+    struct Params {
+        int voices = 16, wave = 1, octave = 0;   // wave: sine, triangle, saw, square, pulse
+        float sliceMs = 200, multiplier = 8, blur = 0.2f, glide = 0.3f;
+        float cf = 1000, bandwidth = 4, tune = 0, feedback = 0, drive = 1, mix = 0.5f;
+        float attack = 0.01f, decay = 0.2f, sustain = 0.7f, release = 0.5f, threshold = 0.05f;
+        bool notch = false, freeze = false, envOn = false;
+    } p;
+
+    void prepare (double sampleRate)
+    {
+        sr = sampleRate;
+        double sum = 0;
+        for (int i = 0; i < size; ++i)
+            sum += win[i] = (float) (0.5 - 0.5 * std::cos (twoPi * i / size));
+        winSum = (float) sum;
+        env.setSampleRate (sr);
+        buf = {}; in = {}; out = {}; wet = {}; amp = {}; freq = {}; phase = {}; targetAmp = {}; targetFreq = {};
+        pos = 0; sinceSlice = -1; armed = true;
+        env.reset();
+    }
+
+    void noteOn()  { env.noteOn(); }
+    void noteOff() { env.noteOff(); }
+
+    float processSample (float x, float key)   // key drives the envelope; output is hop late
+{
+        keyPeak = std::max (keyPeak, std::abs (key));
+        const float y = out[pos];
+        in[pos] = x;
+        if (++pos == hop) { processHop(); pos = 0; }
+        return y;
+    }
+
+private:
+    static constexpr double twoPi = 6.283185307179586;
+
+    float softClip (float x) const { return std::tanh (p.drive * x) / std::tanh (p.drive); }
+
+    void analyze()
+    {
+        std::fill (fft.begin(), fft.end(), 0.0f);
+        for (int i = 0; i < size; ++i) fft[i] = buf[i] * win[i];
+        transform.performFrequencyOnlyForwardTransform (fft.data(), true);
+
+        const double lo = p.cf * std::pow (2.0, -p.bandwidth / 2), hi = p.cf * std::pow (2.0, p.bandwidth / 2);
+        for (int k = 0; k <= size / 2; ++k)
+        {
+            const double f = k * sr / size;
+            const bool keep = ((f >= lo && f <= hi) != p.notch) && f >= 20 && f <= 11500;
+            mag[k] = keep ? fft[k] / winSum : 0.0f;
+        }
+
+        int count = 0;
+        for (int k = 1; k < size / 2; ++k)
+            if (mag[k] > mag[k - 1] && mag[k] > mag[k + 1]) peaks[count++] = k;
+
+        const int n = std::min (count, p.voices);   // loudest first
+        std::partial_sort (peaks.begin(), peaks.begin() + n, peaks.begin() + count,
+                           [this] (int a, int b) { return mag[a] > mag[b]; });
+
+        std::array<bool, slots> silent, taken {};
+        for (int v = 0; v < slots; ++v) silent[v] = amp[v] < 1e-4f;
+        targetAmp = {};
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float f = (float) (peaks[i] * sr / size);
+            int best = -1;
+            float bestDist = 2.0f / 12.0f;          // 2 semitones
+            for (int v = 0; v < slots; ++v)
+            {
+                if (taken[v] || silent[v]) continue;
+                const float d = std::abs (std::log2 (freq[v] / f));
+                if (d <= bestDist) { best = v; bestDist = d; }
+            }
+            if (best < 0)                           // quietest free voice
+                for (int v = 0; v < slots; ++v)
+                    if (! taken[v] && (best < 0 || amp[v] < amp[best])) best = v;
+
+            taken[best] = true;
+            targetAmp[best] = 2.0f * mag[peaks[i]];
+            targetFreq[best] = f;
+            if (silent[best]) freq[best] = f;
+        }
+    }
+
+    static float polyBlep (float t, float dt)
+    {
+        if (t < dt)        { const float x = t / dt;          return x + x - x * x - 1.0f; }
+        if (t > 1.0f - dt) { const float x = (t - 1.0f) / dt; return x * x + x + x + 1.0f; }
+        return 0.0f;
+    }
+
+    float osc (double cycles, float dt) const
+    {
+        const float t = (float) (cycles - std::floor (cycles));
+        switch (p.wave)
+        {
+            case 1: return t < 0.5f ? 4.0f * t - 1.0f : 3.0f - 4.0f * t;
+            case 2: return 2.0f * t - 1.0f - polyBlep (t, dt);
+            case 3:
+            case 4:
+            {
+                const float duty = p.wave == 3 ? 0.5f : 0.25f;
+                const float t2 = t - duty < 0 ? t - duty + 1.0f : t - duty;
+                return (t < duty ? 1.0f : -1.0f) + polyBlep (t, dt) - polyBlep (t2, dt);
+            }
+            default: return (float) std::sin (twoPi * t);
+        }
+    }
+
+    void processHop()
+    {
+        std::copy (buf.begin() + hop, buf.end(), buf.begin());
+        const float level = keyPeak;
+        keyPeak = 0;
+        for (int i = 0; i < hop; ++i)
+        {
+            // out[] still holds the dry/wet mix, so feedback comes from wet[]
+            buf[size - hop + i] = softClip (in[i] + p.feedback * wet[i]);
+        }
+
+        const int n = std::max (1, (int) std::lround (p.sliceMs * p.multiplier / 1000.0 * sr / hop));
+        if (! p.freeze && (sinceSlice < 0 || sinceSlice >= n)) { analyze(); sinceSlice = 0; }
+        if (sinceSlice >= 0) ++sinceSlice;
+
+        const double step = hop / sr;
+        const float g = p.glide > 0 ? (float) std::exp (-step / (2.0 * std::pow (p.glide, 3.0))) : 0.0f;
+        const float b = p.blur >= 1 ? 1.0f
+                      : p.blur > 0 ? (float) std::exp (-step / (8.0 * std::pow (p.blur, 3.0))) : 0.0f;
+        const double ratio = std::pow (2.0, p.octave + p.tune / 12.0);
+
+        wet = {};
+        for (int v = 0; v < slots; ++v)
+        {
+            const float old = amp[v];
+            if (! p.freeze)
+            {
+                amp[v]  = b * amp[v]  + (1 - b) * targetAmp[v];
+                freq[v] = g * freq[v] + (1 - g) * targetFreq[v];
+            }
+            if (amp[v] < 1e-9f) amp[v] = 0;
+            if (old < 1e-6f && amp[v] < 1e-6f) continue;
+
+            const double dt = freq[v] * ratio / sr;
+            for (int i = 0; i < hop; ++i)
+                wet[i] += (old + (amp[v] - old) * i / (hop - 1)) * osc (phase[v] + dt * i, (float) dt);
+            phase[v] = std::fmod (phase[v] + dt * hop, 1.0);   // in cycles, 0..1
+        }
+
+        env.setParameters ({ p.attack, p.decay, p.sustain, p.release });
+        if (armed && level > p.threshold)               { env.noteOn();  armed = false; }
+        else if (! armed && level < 0.5f * p.threshold) { env.noteOff(); armed = true; }
+
+        for (int i = 0; i < hop; ++i)
+        {
+            const float e = env.getNextSample();
+            if (p.envOn) wet[i] *= e;
+            out[i] = juce::jlimit (-1.0f, 1.0f, (1 - p.mix) * in[i] + p.mix * wet[i]);
+        }
+    }
+
+    double sr = 48000;
+    float keyPeak = 0;
+    float winSum = 1;
+    int pos = 0, sinceSlice = -1;
+    bool armed = true;
+    juce::ADSR env;
+    juce::dsp::FFT transform { order };
+    std::array<float, size> win {}, buf {};
+    std::array<float, 2 * size> fft {};
+    std::array<float, size / 2 + 1> mag {};
+    std::array<int, size / 2 + 1> peaks {};
+    std::array<float, hop> in {}, out {}, wet {};
+    std::array<float, slots> amp {}, freq {}, targetAmp {}, targetFreq {};
+    std::array<double, slots> phase {};
+};

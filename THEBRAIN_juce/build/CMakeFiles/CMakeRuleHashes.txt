@@ -1,0 +1,4 @@
+# Hashes of file build rules.
+a8a7335226e54833a92a7df7e1c684bb THEBRAIN_artefacts/JuceLibraryCode/THEBRAIN_AU/PkgInfo
+75db9bf56946884d3dbebd95ed8cf985 THEBRAIN_artefacts/JuceLibraryCode/THEBRAIN_Standalone/PkgInfo
+98049db4c637db8963a516b068ec2e7d THEBRAIN_artefacts/JuceLibraryCode/THEBRAIN_VST3/PkgInfo
