@@ -773,6 +773,7 @@ CMakeFiles/THEBRAIN.dir/Source/Plugin.cpp.o: /Users/yhegab/Downloads/coding/THEB
   /Library/Developer/CommandLineTools/usr/lib/clang/14.0.3/include/stddef.h \
   /Library/Developer/CommandLineTools/usr/lib/clang/14.0.3/include/stdint.h \
   /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/Source/Brain.h \
+  /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/Source/Editor.h \
   _deps/juce-src/modules/juce_audio_basics/audio_play_head/juce_AudioPlayHead.h \
   _deps/juce-src/modules/juce_audio_basics/buffers/juce_AudioChannelSet.h \
   _deps/juce-src/modules/juce_audio_basics/buffers/juce_AudioDataConverters.h \
@@ -32107,12 +32108,6 @@ _deps/juce-src/modules/juce_gui_basics/native/juce_NativeMessageBox_mac.mm:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSArchiver.h:
 
-_deps/juce-src/modules/juce_audio_basics/utilities/juce_IIRFilter.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_u_int.h:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSAppleEventDescriptor.h:
-
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/__chrono/literals.h:
 
 _deps/juce-src/modules/juce_gui_basics/lookandfeel/juce_LookAndFeel_V4.cpp:
@@ -34079,6 +34074,12 @@ _deps/juce-src/modules/juce_audio_processors/format/juce_AudioPluginFormatManage
 
 _deps/juce-src/modules/juce_audio_basics/utilities/juce_Interpolators.h:
 
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_u_int.h:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSAppleEventDescriptor.h:
+
+_deps/juce-src/modules/juce_audio_basics/utilities/juce_IIRFilter.h:
+
 _deps/juce-src/modules/juce_gui_extra/embedding/juce_AndroidViewComponent.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/concepts:
@@ -34272,6 +34273,16 @@ _deps/juce-src/modules/juce_events/timers/juce_TimedCallback.h:
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/_types/_u_int16_t.h:
 
 _deps/juce-src/modules/juce_audio_basics/audio_play_head/juce_AudioPlayHead.h:
+
+_deps/juce-src/modules/juce_gui_basics/positioning/juce_RelativeParallelogram.h:
+
+_deps/juce-src/modules/juce_core/containers/juce_NamedValueSet.cpp:
+
+_deps/juce-src/modules/juce_graphics/image_formats/jpglib/jdtrans.c:
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/__type_traits/is_final.h:
+
+/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/Source/Editor.h:
 
 _deps/juce-src/modules/juce_gui_basics/buttons/juce_ShapeButton.cpp:
 
@@ -34618,10 +34629,6 @@ _deps/juce-src/modules/juce_graphics/effects/juce_DropShadowEffect.h:
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/ostream:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/optional:
-
-/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/__type_traits/is_final.h:
-
-_deps/juce-src/modules/juce_graphics/image_formats/jpglib/jdtrans.c:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/sys/param.h:
 
@@ -34970,10 +34977,6 @@ _deps/juce-src/modules/juce_graphics/fonts/harfbuzz/hb-ot-shape.h:
 _deps/juce-src/modules/juce_core/network/juce_URL.h:
 
 /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/CarbonCore.framework/Headers/UnicodeConverter.h:
-
-_deps/juce-src/modules/juce_gui_basics/positioning/juce_RelativeParallelogram.h:
-
-_deps/juce-src/modules/juce_core/containers/juce_NamedValueSet.cpp:
 
 _deps/juce-src/modules/juce_gui_extra/code_editor/juce_LuaCodeTokeniser.cpp:
 
