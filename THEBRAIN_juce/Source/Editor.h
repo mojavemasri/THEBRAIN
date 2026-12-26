@@ -10,7 +10,6 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        auto bounds = getLocalBounds().toFloat().reduced (20.0f);
         const float w = (float) getWidth(), h = (float) getHeight();
         auto x = [w] (float f) { return w * std::log (juce::jlimit (20.0f, 20000.0f, f) / 20.0f) / std::log (1000.0f); };
         g.fillAll (juce::Colour (0xff101418));
@@ -32,6 +31,7 @@ public:
             g.setColour (juce::Colour (0xcca8c7bf));
             curve.startNewSubPath(px, h);
             curve.quadraticTo(px - 10, h, px, py);
+            g.strokePath (curve, juce::PathStrokeType (1.5f));
             g.setColour (juce::Colours::orange);
             g.fillEllipse (px - 4, py - 4, 8, 8);
         }
@@ -48,19 +48,26 @@ private:
 };
 
 // One control per parameter, so new parameters appear automatically.
-class BrainEditor : public juce::AudioProcessorEditor
+class BrainEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
     using APVTS = juce::AudioProcessorValueTreeState;
 public:
     BrainEditor (juce::AudioProcessor& proc, APVTS& s, Brain& brain)
-        : AudioProcessorEditor (proc), view (brain, s)
+        : AudioProcessorEditor (proc), state (s), engine (brain), view (brain, s)
     {
         addAndMakeVisible (view);
+        addAndMakeVisible (syncButton);
+        syncButton.setClickingTogglesState (true);
+        syncButton.setColour (juce::TextButton::buttonOnColourId, juce::Colours::orange);
+        syncAttachment = std::make_unique<APVTS::ButtonAttachment> (s, "sync", syncButton);
+        startTimerHz (20);
+
         for (auto* base : proc.getParameters())
         {
             auto* param = dynamic_cast<juce::RangedAudioParameter*> (base);
             if (param == nullptr) continue;
             const auto id = param->getParameterID();
+            if (id == "sync") continue;          // has its own button
             auto* label = labels.add (new juce::Label ({}, param->getName (32)));
             label->setJustificationType (juce::Justification::centred);
             addAndMakeVisible (label);
@@ -71,6 +78,8 @@ public:
                 box->addItemList (choice->choices, 1);
                 controls.add (box);
                 combos.add (new APVTS::ComboBoxAttachment (s, id, *box));
+                if (id == "multdiv")             // picking another multiplier ends sync
+                    box->onChange = [this, box] { if (box->getSelectedItemIndex() != 3) endSync(); };
             }
             else if (dynamic_cast<juce::AudioParameterBool*> (param) != nullptr)
             {
@@ -84,6 +93,8 @@ public:
                                                juce::Slider::TextBoxBelow);
                 controls.add (knob);
                 sliders.add (new APVTS::SliderAttachment (s, id, *knob));
+                if (id == "slice")               // only the user triggers this, not our updates
+                    knob->onDragStart = [this] { endSync(); };
                 knob->setNumDecimalPlacesToDisplay (2);
             }
             addAndMakeVisible (controls.getLast());
@@ -97,6 +108,7 @@ public:
     {
         auto area = getLocalBounds().reduced (10);
         view.setBounds (area.removeFromTop (220));
+        syncButton.setBounds (view.getRight() - 110, view.getY() + 8, 100, 24);
         const int columns = 8, rows = (controls.size() + columns - 1) / columns;
         const int w = area.getWidth() / columns, h = area.getHeight() / juce::jmax (1, rows);
         for (int i = 0; i < controls.size(); ++i)
@@ -110,7 +122,29 @@ public:
     }
 
 private:
+    void set (const char* id, float value)
+    {
+        auto* param = state.getParameter (id);
+        const float target = param->convertTo0to1 (value);
+        if (std::abs (param->getValue() - target) > 1.0e-4f)
+            param->setValueNotifyingHost (target);
+    }
+
+    void endSync() { set ("sync", 0.0f); }
+
+    void timerCallback() override        // show the synced values on the controls
+    {
+        const float ms = engine.syncedMs.load();
+        if (ms <= 0.0f || *state.getRawParameterValue ("sync") < 0.5f) return;
+        set ("slice", ms);
+        set ("multdiv", 3);              // x1
+    }
+
+    APVTS& state;
+    Brain& engine;
     VoiceView view;
+    juce::TextButton syncButton { "Sync tempo" };
+    std::unique_ptr<APVTS::ButtonAttachment> syncAttachment;
     juce::OwnedArray<juce::Label> labels;
     juce::OwnedArray<juce::Component> controls;
     juce::OwnedArray<APVTS::SliderAttachment> sliders;     // destroyed before their controls

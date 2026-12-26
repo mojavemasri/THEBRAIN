@@ -15,7 +15,8 @@ static APVTS::ParameterLayout layout()
     auto flag = [&] (const char* id, const char* name) {
         l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, false)); };
 
-    num ("slice", "Slice (ms)", 10, 1000, 200, 0.4f);   l.add (std::make_unique<juce::AudioParameterChoice> ( juce::ParameterID { "multdiv", 1 }, "Multiplier", juce::StringArray { "/8", "/4", "/2", "x1", "x2","x3", "x4", "x6", "x8" }, 3));                                                        
+    num ("slice", "Slice (ms)", 10, 4000, 200, 0.3f);   l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "multdiv", 1 }, "Multiplier",
+           juce::StringArray { "/8", "/4", "/2", "x1", "x2", "x3", "x4", "x6", "x8" }, 3));
     num ("cf", "Center (Hz)", 20, 11500, 1000, 0.3f);   num ("bw", "Bandwidth (oct)", 0.2f, 20, 4);
     flag ("notch", "Notch");                            whole ("voices", "Voices", 1, 50, 16);
     num ("blur", "Blur", 0, 1, 0.2f);                   num ("glide", "Glide", 0, 1, 0.3f);
@@ -30,8 +31,9 @@ static APVTS::ParameterLayout layout()
     num ("sustain", "Sustain", 0, 1, 0.7f);             num ("release", "Release (s)", 0.02f, 5, 0.5f, 0.3f);
     num ("thresh", "Threshold", 0.002f, 0.5f, 0.05f, 0.4f); flag ("trigger", "Trigger");
     num ("out", "Output (dB)", -24, 6, 0);
-    flag ("xfade", "Crossfade");                        flag ("sync", "Tempo sync");
-    l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "division", 1 }, "Sync division",
+    flag ("xfade", "Crossfade");
+    flag ("sync", "Sync tempo");
+    l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "division", 1 }, "Sync length",
            juce::StringArray { "1/16", "1/8", "1/4", "1/2", "1 bar" }, 2));
     return l;
 }
@@ -49,7 +51,7 @@ public:
     {
         brain.prepare (rate);
         held = false;
-        lastStep = noStep;
+        brain.syncedMs = 0.0f;
         setLatencySamples (Brain::hop);
 
         const juce::dsp::ProcessSpec spec { rate, (juce::uint32) maxBlock,
@@ -88,26 +90,20 @@ public:
 
         p.crossfade = get ("xfade") > 0.5f;
 
-        // tempo sync: slice length comes from the DAW, snapped to its grid while playing
-        p.synced = false;
-        double ppq = 0, bpm = 120, period = 1;
-        if (get ("sync") > 0.5f)
+        // tempo sync: the slice follows the chosen note length and the DAW tempo
+        const bool sync = get ("sync") > 0.5f;
+        if (sync)
         {
-            bool playing = false;
+            double bpm = 120.0;
             if (auto* head = getPlayHead())
                 if (auto pos = head->getPosition())
-                {
                     bpm = pos->getBpm().orFallback (120.0);
-                    if (auto q = pos->getPpqPosition()) { ppq = *q; playing = pos->getIsPlaying(); }
-                }
+
             const double beats[] { 0.25, 0.5, 1.0, 2.0, 4.0 };
-            p.multiplier = 1
-            period = beats[(int) get ("division")] * (double) p.multiplier;   // in quarter notes
-            p.sliceMs = (float) (60000.0 / bpm * period / (double) p.multiplier);
-            p.synced = playing;
+            p.sliceMs = (float) (beats[(int) get ("division")] * 60000.0 / bpm);
+            p.multiplier = 1;
         }
-        const double beatsPerSample = bpm / (60.0 * getSampleRate());
-        if (! p.synced) lastStep = noStep;
+        brain.syncedMs = sync ? p.sliceMs : 0.0f;
 
         const bool trigger = get ("trigger") > 0.5f;
         if (trigger != held) { held = trigger; if (held) brain.noteOn(); else brain.noteOff(); }
@@ -133,11 +129,6 @@ public:
                 key = 0;
                 for (int c = 0; c < side.getNumChannels(); ++c)
                     key = std::max (key, std::abs (side.getSample (c, i)));
-            }
-            if (p.synced)
-            {
-                const auto step = (long long) std::floor ((ppq + i * beatsPerSample) / period);
-                if (step != lastStep) { lastStep = step; brain.sliceNow = true; }
             }
             const float y = brain.processSample (x, key);
             for (int c = 0; c < getMainBusNumOutputChannels(); ++c) audio.setSample (c, i, y);
@@ -180,8 +171,6 @@ private:
     juce::dsp::Limiter<float> limiter;
     juce::dsp::Gain<float> outGain;
     bool held = false;
-    static constexpr long long noStep = -(1LL << 62);
-    long long lastStep = noStep;
 };
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new TheBrain(); }

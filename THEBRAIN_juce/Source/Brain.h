@@ -11,7 +11,7 @@
 class Brain
 {
 public:
-    static constexpr int order = 11, size = 1 << order, hop = size / 16;   // was size / 4
+    static constexpr int order = 11, size = 1 << order, hop = size / 16;
     static constexpr int maxVoices = 50, slots = 2 * maxVoices;
 
     struct Params {
@@ -19,22 +19,22 @@ public:
         float sliceMs = 200, multiplier = 8, blur = 0.2f, glide = 0.3f;
         float cf = 1000, bandwidth = 4, tune = 0, feedback = 0, drive = 1, mix = 0.5f;
         float attack = 0.01f, decay = 0.2f, sustain = 0.7f, release = 0.5f, threshold = 0.05f;
-        bool notch = false, freeze = false, envOn = false, crossfade = false, synced = false;
+        bool notch = false, freeze = false, envOn = false, crossfade = false;
     } p;
 
-    bool sliceNow = false;                          // tempo sync: snap on the next hop
+    std::atomic<float> syncedMs { 0.0f };   // slice length while synced, 0 when free
     std::array<std::atomic<float>, slots> showFreq {}, showAmp {};   // read by the editor
 
     void prepare (double sampleRate)
     {
         sr = sampleRate;
         double sum = 0;
-        keyDecay = (float) std::exp (-1.0 / (0.05 * sr));   // 50 ms fall
-        keyPeak = 0;
         for (int i = 0; i < size; ++i)
             sum += win[i] = (float) (0.5 - 0.5 * std::cos (twoPi * i / size));
         winSum = (float) sum;
         env.setSampleRate (sr);
+        keyDecay = (float) std::exp (-1.0 / (0.05 * sr));   // 50 ms fall
+        keyPeak = 0;
         for (auto* s : { &feedback, &drive, &mix }) s->reset (sr, 0.02);   // 20 ms ramps
         feedback.setCurrentAndTargetValue (p.feedback);
         drive.setCurrentAndTargetValue (p.drive);
@@ -160,8 +160,7 @@ private:
         }
 
         const int n = std::max (1, (int) std::lround (p.sliceMs * p.multiplier / 1000.0 * sr / hop));
-        const bool due = p.synced ? sliceNow : sinceSlice >= n;
-        sliceNow = false;
+        const bool due = sinceSlice >= n;
         if (! p.freeze && (sinceSlice < 0 || due)) { fadeFrom = amp; analyze(); sinceSlice = 0; }
         if (sinceSlice >= 0) ++sinceSlice;
         const float fade = std::min (1.0f, (float) sinceSlice / (float) n);
@@ -211,8 +210,7 @@ private:
     }
 
     double sr = 48000;
-    float keyPeak = 0;
-    float keyDecay = 0;
+    float keyPeak = 0, keyDecay = 0;
     float winSum = 1;
     int pos = 0, sinceSlice = -1;
     bool armed = true;
