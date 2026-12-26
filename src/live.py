@@ -94,7 +94,7 @@ slider(a, 0, "Slice (ms)", 'slice_ms', 10, 1000, 100, whole=True, log=True)
 slider(a, 1, "Multiplier", 'multiplier', 1, 8, 1, whole=True)
 slider(a, 2, "Center (Hz)", 'cf', 20, 11500, 1000, whole=True, log=True)
 slider(a, 3, "Bandwidth (oct)", 'bandwidth', 0.2, 20, 20)
-slider(a, 4, "Voices", 'voices', 1, 33, 16, whole=True)
+slider(a, 4, "Voices", 'voices', 1, 100, 16, whole=True)
 slider(a, 5, "Blur", 'blur', 0, 1, 0.5)
 slider(a, 6, "Feedback", 'feedback', 0, 1, 0)
 
@@ -118,7 +118,18 @@ for row, (label, name) in enumerate([("Freeze", 'freeze'), ("Notch", 'notch')], 
     ttk.Checkbutton(b, text=label, variable=var,
                     command=lambda n=name, v=var: setattr(brain, n, v.get())
                     ).grid(row=row, column=1, sticky='w')
-
+c = group("Envelope", 2)
+env_var = tk.BooleanVar()
+ttk.Checkbutton(c, text="Envelope on", variable=env_var,
+                command=lambda: setattr(brain, 'env_on', env_var.get())
+                ).grid(row=0, column=1, sticky='w')
+slider(c, 1, "Attack (s)", 'attack', 0.001, 2, 0.01, log=True)
+slider(c, 2, "Release (s)", 'release', 0.02, 5, 0.5, log=True)
+slider(c, 3, "Threshold", 'threshold', 0.002, 0.5, 0.05, log=True)
+slider(c, 5, "Decay (s)", 'decay', 0.01, 5, 0.2, log=True)
+slider(c, 6, "Sustain", 'sustain', 0, 1, 0.7)
+ttk.Button(c, text="Release", command=brain.note_off).grid(row=7, column=1, sticky='w')
+ttk.Button(c, text="Trigger", command=brain.trigger).grid(row=4, column=1, pady=3, sticky='w')
 message = tk.StringVar(value="Use headphones, then press Start")
 button = ttk.Button(panel, text="Start", command=toggle)
 button.grid(row=1, column=0, pady=(12, 0), sticky='w')

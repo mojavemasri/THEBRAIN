@@ -4,7 +4,7 @@ from oscillators import osc
 import soundfile as sf
 from scipy.optimize import linear_sum_assignment
 
-MAX_VOICES = 33
+MAX_VOICES = 100
 SLOTS = 2 * MAX_VOICES     # spares for crossfading
 NEAR = 2 / 12              # 2 semitones, in octaves
 
@@ -60,6 +60,8 @@ class Brain:
         self.cf, self.bandwidth, self.notch = CF_DEFAULT, BANDWIDTH_DEFAULT, NOTCH_DEFAULT
         self.wave, self.octave, self.tune = WAVE_DEFAULT, OCTAVE_DEFAULT, TUNE_DEFAULT
         self.freeze, self.feedback, self.drive, self.mix = FREEZE_DEFAULT, FEEDBACK_DEFAULT, SOFTCLIP_DEFAULT, MIX_DEFAULT
+        self.env_on, self.attack, self.release, self.threshold = False, 0.01, 0.5, 0.05
+        self.decay, self.sustain = 0.2, 0.7     # seconds, level 0..1
         for name, value in params.items():
             if not hasattr(self, name):
                 raise TypeError(f"unknown parameter: {name}")
@@ -76,7 +78,34 @@ class Brain:
         self.since_slice = None
         self.pending = np.zeros(0)          # input waiting for a full hop
         self.ready = np.zeros(HOP)          # output waiting to be sent (latency)
+        self.env, self.stage, self.armed = 0.0, 'release', True
+    def trigger(self):
+        """Start the envelope: from a button, MIDI, etc."""
+        self.stage = 'attack'
+    def note_off(self):
+        self.stage = 'release'
 
+    def _envelope(self, x):
+        level = np.abs(x).max()
+        if self.armed and level > self.threshold:
+            self.trigger()                      # guitar trigger
+            self.armed = False
+        elif level < 0.5 * self.threshold and not self.armed:
+            self.armed = True
+            self.note_off()
+
+        env = np.zeros(HOP)
+        for i in range(HOP):
+            if self.stage == 'attack':
+                self.env = min(1.0, self.env + 1 / max(1, self.attack * self.sr))
+                if self.env >= 1.0:
+                    self.stage = 'decay'
+            elif self.stage == 'decay':             # falls to sustain, then holds
+                self.env = max(self.sustain, self.env - 1 / max(1, self.decay * self.sr))
+            else:
+                self.env = max(0.0, self.env - 1 / max(1, self.release * self.sr))
+            env[i] = self.env
+        return env
     def process(self, x):
         self.pending = np.concatenate([self.pending, x])
         while len(self.pending) >= HOP:
@@ -133,14 +162,16 @@ class Brain:
 
         wet = np.zeros(HOP)
         ratio = 2 ** (self.octave + self.tune / 12)
-        for v in range(MAX_VOICES):
+        for v in range(SLOTS):
             if old_amp[v] < 1e-6 and self.amp[v] < 1e-6:
                 continue
             dt = self.freq[v] * ratio / self.sr
             p = self.phase[v] + 2 * np.pi * dt * np.arange(HOP)
             wet += np.linspace(old_amp[v], self.amp[v], HOP) * osc(p, self.wave, dt)
             self.phase[v] = (self.phase[v] + 2 * np.pi * dt * HOP) % (2 * np.pi)
-
+        env = self._envelope(x)                 # always runs, so switching on is seamless
+        if self.env_on:
+            wet *= env
         self.fb = wet
         return np.clip((1 - self.mix) * x + self.mix * wet, -1, 1)
 
