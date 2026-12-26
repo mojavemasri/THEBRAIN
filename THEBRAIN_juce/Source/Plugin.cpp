@@ -1,5 +1,6 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Brain.h"
+#include "Editor.h"
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -28,31 +29,13 @@ static APVTS::ParameterLayout layout()
     num ("attack", "Attack (s)", 0.001f, 2, 0.01f, 0.3f);  num ("decay", "Decay (s)", 0.01f, 5, 0.2f, 0.3f);
     num ("sustain", "Sustain", 0, 1, 0.7f);             num ("release", "Release (s)", 0.02f, 5, 0.5f, 0.3f);
     num ("thresh", "Threshold", 0.002f, 0.5f, 0.05f, 0.4f); flag ("trigger", "Trigger");
+    num ("out", "Output (dB)", -24, 6, 0);
+    flag ("xfade", "Crossfade");                        flag ("sync", "Tempo sync");
+    l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "division", 1 }, "Sync division",
+           juce::StringArray { "1/16", "1/8", "1/4", "1/2", "1 bar" }, 2));
     return l;
 }
-class BrainEditor : public juce::AudioProcessorEditor
-{
-public:
-    BrainEditor (juce::AudioProcessor& proc, APVTS& s)
-        : AudioProcessorEditor (proc), attachment (s, "blur", blur)
-    {
-        blur.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        blur.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 20);
-        addAndMakeVisible (blur);
-        setSize (400, 300);
-    }
-    void paint (juce::Graphics& g) override
-    {
-        g.fillAll (juce::Colours::black);
-        g.setColour (juce::Colours::white);
-        g.drawText ("BLUR", 140, 60, 120, 20, juce::Justification::centred);
-    }
-    void resized() override { blur.setBounds (140, 80, 120, 140); }
 
-private:
-    juce::Slider blur;
-    APVTS::SliderAttachment attachment;
-};
 class TheBrain : public juce::AudioProcessor
 {
 public:
@@ -62,11 +45,22 @@ public:
                      .withOutput ("Output", juce::AudioChannelSet::stereo())),
                  state (*this, nullptr, "state", layout()) {}
 
-    void prepareToPlay (double rate, int) override
+    void prepareToPlay (double rate, int maxBlock) override
     {
         brain.prepare (rate);
         held = false;
+        lastStep = noStep;
         setLatencySamples (Brain::hop);
+
+        const juce::dsp::ProcessSpec spec { rate, (juce::uint32) maxBlock,
+                                            (juce::uint32) getMainBusNumOutputChannels() };
+        limiter.prepare (spec);
+        limiter.setThreshold (-1.0f);   // dB
+        limiter.setRelease (100.0f);    // ms
+
+        outGain.setGainDecibels (state.getRawParameterValue ("out")->load());
+        outGain.setRampDurationSeconds (0.02);
+        outGain.prepare (spec);         // starts at the saved value, no ramp
     }
     void releaseResources() override {}
 
@@ -91,11 +85,33 @@ public:
         p.attack = get ("attack");  p.decay = get ("decay");  p.sustain = get ("sustain");
         p.release = get ("release"); p.threshold = get ("thresh");
 
+        p.crossfade = get ("xfade") > 0.5f;
+
+        // tempo sync: slice length comes from the DAW, snapped to its grid while playing
+        p.synced = false;
+        double ppq = 0, bpm = 120, period = 1;
+        if (get ("sync") > 0.5f)
+        {
+            bool playing = false;
+            if (auto* head = getPlayHead())
+                if (auto pos = head->getPosition())
+                {
+                    bpm = pos->getBpm().orFallback (120.0);
+                    if (auto q = pos->getPpqPosition()) { ppq = *q; playing = pos->getIsPlaying(); }
+                }
+            const double beats[] { 0.25, 0.5, 1.0, 2.0, 4.0 };
+            period = beats[(int) get ("division")] * (double) p.multiplier;   // in quarter notes
+            p.sliceMs = (float) (60000.0 / bpm * period / (double) p.multiplier);
+            p.synced = playing;
+        }
+        const double beatsPerSample = bpm / (60.0 * getSampleRate());
+        if (! p.synced) lastStep = noStep;
+
         const bool trigger = get ("trigger") > 0.5f;
         if (trigger != held) { held = trigger; if (held) brain.noteOn(); else brain.noteOff(); }
 
         auto main = getBusBuffer (audio, true, 0);
-        auto side = getBusBuffer (audio, true, 1);
+        auto side = getBusBuffer (audio, true, 1);     // zero channels if not connected
         const bool useSide = get ("sidechain") > 0.5f;
         const int channels = main.getNumChannels();
         auto event = midi.begin();
@@ -116,12 +132,25 @@ public:
                 for (int c = 0; c < side.getNumChannels(); ++c)
                     key = std::max (key, std::abs (side.getSample (c, i)));
             }
+            if (p.synced)
+            {
+                const auto step = (long long) std::floor ((ppq + i * beatsPerSample) / period);
+                if (step != lastStep) { lastStep = step; brain.sliceNow = true; }
+            }
             const float y = brain.processSample (x, key);
             for (int c = 0; c < getMainBusNumOutputChannels(); ++c) audio.setSample (c, i, y);
         }
+
+        // limiter first, then output gain
+        auto output = getBusBuffer (audio, false, 0);
+        juce::dsp::AudioBlock<float> block (output);
+        juce::dsp::ProcessContextReplacing<float> context (block);
+        limiter.process (context);
+        outGain.setGainDecibels (get ("out"));
+        outGain.process (context);
     }
 
-    juce::AudioProcessorEditor* createEditor() override { return new juce::GenericAudioProcessorEditor (*this); }
+    juce::AudioProcessorEditor* createEditor() override { return new BrainEditor (*this, state, brain); }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "THEBRAIN"; }
     bool acceptsMidi() const override { return true; }
@@ -146,7 +175,11 @@ public:
 private:
     APVTS state;
     Brain brain;
+    juce::dsp::Limiter<float> limiter;
+    juce::dsp::Gain<float> outGain;
     bool held = false;
+    static constexpr long long noStep = -(1LL << 62);
+    long long lastStep = noStep;
 };
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new TheBrain(); }

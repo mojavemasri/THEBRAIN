@@ -1293,4 +1293,5 @@ CMakeFiles/THEBRAIN.dir/Source/Plugin.cpp.o: \
   /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules/juce_dsp/widgets/juce_NoiseGate.h \
   /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules/juce_dsp/widgets/juce_Limiter.h \
   /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules/juce_dsp/widgets/juce_Phaser.h \
-  /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules/juce_dsp/widgets/juce_Chorus.h
+  /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules/juce_dsp/widgets/juce_Chorus.h \
+  /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/Source/Editor.h

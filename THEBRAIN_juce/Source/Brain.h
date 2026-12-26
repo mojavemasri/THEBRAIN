@@ -3,6 +3,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <vector>
 
@@ -18,8 +19,11 @@ public:
         float sliceMs = 200, multiplier = 8, blur = 0.2f, glide = 0.3f;
         float cf = 1000, bandwidth = 4, tune = 0, feedback = 0, drive = 1, mix = 0.5f;
         float attack = 0.01f, decay = 0.2f, sustain = 0.7f, release = 0.5f, threshold = 0.05f;
-        bool notch = false, freeze = false, envOn = false;
+        bool notch = false, freeze = false, envOn = false, crossfade = false, synced = false;
     } p;
+
+    bool sliceNow = false;                          // tempo sync: snap on the next hop
+    std::array<std::atomic<float>, slots> showFreq {}, showAmp {};   // read by the editor
 
     void prepare (double sampleRate)
     {
@@ -29,7 +33,11 @@ public:
             sum += win[i] = (float) (0.5 - 0.5 * std::cos (twoPi * i / size));
         winSum = (float) sum;
         env.setSampleRate (sr);
-        buf = {}; in = {}; out = {}; wet = {}; amp = {}; freq = {}; phase = {}; targetAmp = {}; targetFreq = {};
+        for (auto* s : { &feedback, &drive, &mix }) s->reset (sr, 0.02);   // 20 ms ramps
+        feedback.setCurrentAndTargetValue (p.feedback);
+        drive.setCurrentAndTargetValue (p.drive);
+        mix.setCurrentAndTargetValue (p.mix);
+        buf = {}; in = {}; out = {}; wet = {}; amp = {}; fadeFrom = {}; freq = {}; phase = {}; targetAmp = {}; targetFreq = {};
         pos = 0; sinceSlice = -1; armed = true;
         env.reset();
     }
@@ -38,7 +46,7 @@ public:
     void noteOff() { env.noteOff(); }
 
     float processSample (float x, float key)   // key drives the envelope; output is hop late
-{
+    {
         keyPeak = std::max (keyPeak, std::abs (key));
         const float y = out[pos];
         in[pos] = x;
@@ -49,7 +57,7 @@ public:
 private:
     static constexpr double twoPi = 6.283185307179586;
 
-    float softClip (float x) const { return std::tanh (p.drive * x) / std::tanh (p.drive); }
+    static float softClip (float x, float d) { return std::tanh (d * x) / std::tanh (d); }
 
     void analyze()
     {
@@ -79,9 +87,21 @@ private:
 
         for (int i = 0; i < n; ++i)
         {
-            const float f = (float) (peaks[i] * sr / size);
+            // parabolic interpolation: estimate the peak between bins
+            const int k = peaks[i];
+            const float a = std::log (fft[k - 1] + 1e-12f);
+            const float b = std::log (fft[k]     + 1e-12f);
+            const float c = std::log (fft[k + 1] + 1e-12f);
+
+            float offset = 0.0f, height = b;
+            if (b >= a && b >= c && a - 2 * b + c < 0.0f)
+            {
+                offset = 0.5f * (a - c) / (a - 2 * b + c);
+                height = b - 0.25f * (a - c) * offset;
+            }
+            const float f = (float) ((k + offset) * sr / size);
             int best = -1;
-            float bestDist = 2.0f / 12.0f;          // 2 semitones
+            float bestDist = p.crossfade ? 1.0f / 120.0f : 2.0f / 12.0f;   // 10 cents or 2 semitones
             for (int v = 0; v < slots; ++v)
             {
                 if (taken[v] || silent[v]) continue;
@@ -93,7 +113,7 @@ private:
                     if (! taken[v] && (best < 0 || amp[v] < amp[best])) best = v;
 
             taken[best] = true;
-            targetAmp[best] = 2.0f * mag[peaks[i]];
+            targetAmp[best] = 2.0f * std::exp (height) / winSum;
             targetFreq[best] = f;
             if (silent[best]) freq[best] = f;
         }
@@ -129,15 +149,21 @@ private:
         std::copy (buf.begin() + hop, buf.end(), buf.begin());
         const float level = keyPeak;
         keyPeak = 0;
+        feedback.setTargetValue (p.feedback);
+        drive.setTargetValue (p.drive);
+        mix.setTargetValue (p.mix);
         for (int i = 0; i < hop; ++i)
         {
             // out[] still holds the dry/wet mix, so feedback comes from wet[]
-            buf[size - hop + i] = softClip (in[i] + p.feedback * wet[i]);
+            buf[size - hop + i] = softClip (in[i] + feedback.getNextValue() * wet[i], drive.getNextValue());
         }
 
         const int n = std::max (1, (int) std::lround (p.sliceMs * p.multiplier / 1000.0 * sr / hop));
-        if (! p.freeze && (sinceSlice < 0 || sinceSlice >= n)) { analyze(); sinceSlice = 0; }
+        const bool due = p.synced ? sliceNow : sinceSlice >= n;
+        sliceNow = false;
+        if (! p.freeze && (sinceSlice < 0 || due)) { fadeFrom = amp; analyze(); sinceSlice = 0; }
         if (sinceSlice >= 0) ++sinceSlice;
+        const float fade = std::min (1.0f, (float) sinceSlice / (float) n);
 
         const double step = hop / sr;
         const float g = p.glide > 0 ? (float) std::exp (-step / (2.0 * std::pow (p.glide, 3.0))) : 0.0f;
@@ -151,7 +177,8 @@ private:
             const float old = amp[v];
             if (! p.freeze)
             {
-                amp[v]  = b * amp[v]  + (1 - b) * targetAmp[v];
+                amp[v]  = p.crossfade ? fadeFrom[v] + (targetAmp[v] - fadeFrom[v]) * fade
+                                      : b * amp[v] + (1 - b) * targetAmp[v];
                 freq[v] = g * freq[v] + (1 - g) * targetFreq[v];
             }
             if (amp[v] < 1e-9f) amp[v] = 0;
@@ -163,6 +190,12 @@ private:
             phase[v] = std::fmod (phase[v] + dt * hop, 1.0);   // in cycles, 0..1
         }
 
+        for (int v = 0; v < slots; ++v)
+        {
+            showFreq[v].store ((float) (freq[v] * ratio), std::memory_order_relaxed);
+            showAmp[v].store (amp[v], std::memory_order_relaxed);
+        }
+
         env.setParameters ({ p.attack, p.decay, p.sustain, p.release });
         if (armed && level > p.threshold)               { env.noteOn();  armed = false; }
         else if (! armed && level < 0.5f * p.threshold) { env.noteOff(); armed = true; }
@@ -171,7 +204,8 @@ private:
         {
             const float e = env.getNextSample();
             if (p.envOn) wet[i] *= e;
-            out[i] = juce::jlimit (-1.0f, 1.0f, (1 - p.mix) * in[i] + p.mix * wet[i]);
+            const float m = mix.getNextValue();
+            out[i] = (1 - m) * in[i] + m * wet[i];
         }
     }
 
@@ -181,12 +215,13 @@ private:
     int pos = 0, sinceSlice = -1;
     bool armed = true;
     juce::ADSR env;
+    juce::SmoothedValue<float> feedback, drive, mix;
     juce::dsp::FFT transform { order };
     std::array<float, size> win {}, buf {};
     std::array<float, 2 * size> fft {};
     std::array<float, size / 2 + 1> mag {};
     std::array<int, size / 2 + 1> peaks {};
     std::array<float, hop> in {}, out {}, wet {};
-    std::array<float, slots> amp {}, freq {}, targetAmp {}, targetFreq {};
+    std::array<float, slots> fadeFrom {}, amp {}, freq {}, targetAmp {}, targetFreq {};
     std::array<double, slots> phase {};
 };
