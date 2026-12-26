@@ -10,6 +10,7 @@ public:
 
     void paint (juce::Graphics& g) override
     {
+        auto bounds = getLocalBounds().toFloat().reduced (20.0f);
         const float w = (float) getWidth(), h = (float) getHeight();
         auto x = [w] (float f) { return w * std::log (juce::jlimit (20.0f, 20000.0f, f) / 20.0f) / std::log (1000.0f); };
         g.fillAll (juce::Colour (0xff101418));
@@ -19,15 +20,19 @@ public:
         const float lo = x (cf * std::pow (2.0f, -bw / 2)), hi = x (cf * std::pow (2.0f, bw / 2));
         g.setColour ((notch ? juce::Colours::red : juce::Colours::teal).withAlpha (0.25f));
         g.fillRect (lo, 0.0f, hi - lo, h);
-
         g.setColour (juce::Colours::orange);
         for (int v = 0; v < Brain::slots; ++v)
         {
+            juce::Path curve;
             const float amp = brain.showAmp[v].load (std::memory_order_relaxed);
             if (amp < 0.001f) continue;                             // below -60 dB
             const float px = x (brain.showFreq[v].load (std::memory_order_relaxed));
             const float py = juce::jmap (20.0f * std::log10 (amp), -60.0f, 0.0f, h - 6.0f, 6.0f);
-            g.drawLine (px, h, px, py, 1.5f);
+            // g.drawLine (px, h, px, py, 1.5f);
+            g.setColour (juce::Colour (0xcca8c7bf));
+            curve.startNewSubPath(px, h);
+            curve.quadraticTo(px - 10, h, px, py);
+            g.setColour (juce::Colours::orange);
             g.fillEllipse (px - 4, py - 4, 8, 8);
         }
 

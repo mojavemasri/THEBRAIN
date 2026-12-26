@@ -11,8 +11,8 @@
 class Brain
 {
 public:
-    static constexpr int order = 11, size = 1 << order, hop = size / 4;
-    static constexpr int maxVoices = 33, slots = 2 * maxVoices;
+    static constexpr int order = 11, size = 1 << order, hop = size / 16;   // was size / 4
+    static constexpr int maxVoices = 50, slots = 2 * maxVoices;
 
     struct Params {
         int voices = 16, wave = 1, octave = 0;   // wave: sine, triangle, saw, square, pulse
@@ -29,6 +29,8 @@ public:
     {
         sr = sampleRate;
         double sum = 0;
+        keyDecay = (float) std::exp (-1.0 / (0.05 * sr));   // 50 ms fall
+        keyPeak = 0;
         for (int i = 0; i < size; ++i)
             sum += win[i] = (float) (0.5 - 0.5 * std::cos (twoPi * i / size));
         winSum = (float) sum;
@@ -47,7 +49,7 @@ public:
 
     float processSample (float x, float key)   // key drives the envelope; output is hop late
     {
-        keyPeak = std::max (keyPeak, std::abs (key));
+        keyPeak = std::max (std::abs (key), keyPeak * keyDecay);
         const float y = out[pos];
         in[pos] = x;
         if (++pos == hop) { processHop(); pos = 0; }
@@ -148,7 +150,6 @@ private:
     {
         std::copy (buf.begin() + hop, buf.end(), buf.begin());
         const float level = keyPeak;
-        keyPeak = 0;
         feedback.setTargetValue (p.feedback);
         drive.setTargetValue (p.drive);
         mix.setTargetValue (p.mix);
@@ -211,6 +212,7 @@ private:
 
     double sr = 48000;
     float keyPeak = 0;
+    float keyDecay = 0;
     float winSum = 1;
     int pos = 0, sinceSlice = -1;
     bool armed = true;

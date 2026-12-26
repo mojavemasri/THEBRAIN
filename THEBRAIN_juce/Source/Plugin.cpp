@@ -15,9 +15,9 @@ static APVTS::ParameterLayout layout()
     auto flag = [&] (const char* id, const char* name) {
         l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, false)); };
 
-    num ("slice", "Slice (ms)", 10, 1000, 200, 0.4f);   whole ("mult", "Multiplier", 1, 8, 8);
+    num ("slice", "Slice (ms)", 10, 1000, 200, 0.4f);   l.add (std::make_unique<juce::AudioParameterChoice> ( juce::ParameterID { "multdiv", 1 }, "Multiplier", juce::StringArray { "/8", "/4", "/2", "x1", "x2","x3", "x4", "x6", "x8" }, 3));                                                        
     num ("cf", "Center (Hz)", 20, 11500, 1000, 0.3f);   num ("bw", "Bandwidth (oct)", 0.2f, 20, 4);
-    flag ("notch", "Notch");                            whole ("voices", "Voices", 1, 33, 16);
+    flag ("notch", "Notch");                            whole ("voices", "Voices", 1, 50, 16);
     num ("blur", "Blur", 0, 1, 0.2f);                   num ("glide", "Glide", 0, 1, 0.3f);
     flag ("freeze", "Freeze");                          num ("fb", "Feedback", 0, 1, 0);
     num ("drive", "Drive", 0.1f, 4, 1);
@@ -76,7 +76,8 @@ public:
         juce::ScopedNoDenormals noDenormals;
         auto get = [this] (const char* id) { return state.getRawParameterValue (id)->load(); };
         auto& p = brain.p;
-        p.sliceMs = get ("slice");  p.multiplier = get ("mult");  p.cf = get ("cf");
+        p.sliceMs = get ("slice");  const float factors[] { 0.125f, 0.25f, 0.5f, 1, 2, 3, 4, 6, 8 };
+        p.multiplier = factors[(int) get ("multdiv")];  p.cf = get ("cf");
         p.bandwidth = get ("bw");   p.notch = get ("notch") > 0.5f;
         p.voices = (int) get ("voices");  p.blur = get ("blur");  p.glide = get ("glide");
         p.freeze = get ("freeze") > 0.5f; p.feedback = get ("fb"); p.drive = get ("drive");
@@ -100,6 +101,7 @@ public:
                     if (auto q = pos->getPpqPosition()) { ppq = *q; playing = pos->getIsPlaying(); }
                 }
             const double beats[] { 0.25, 0.5, 1.0, 2.0, 4.0 };
+            p.multiplier = 1
             period = beats[(int) get ("division")] * (double) p.multiplier;   // in quarter notes
             p.sliceMs = (float) (60000.0 / bpm * period / (double) p.multiplier);
             p.synced = playing;
