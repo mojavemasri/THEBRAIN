@@ -8,7 +8,8 @@ VOICES_DEFAULT=16
 SLICE_DEFAULT=200
 MULTIPLIER_DEFAULT=8
 
-
+TUNE_DEFAULT=0
+OCTAVE_DEFAULT=0
 BLUR_DEFAULT=0.2 # 0 = instant, 1 = frozen loudness
 GLIDE_DEFAULT=0.3 # seconds, 0 = instant pitch
 
@@ -19,6 +20,14 @@ NOTCH_DEFAULT=False
 WAVE_DEFAULT='triangle'
 
 SUB_DEFAULT=True
+
+
+FREEZE_DEFAULT=0
+
+FEEDBACK_DEFAULT=0
+SOFTCLIP_DEFAULT=1.0
+
+MIX_DEFAULT=0.5
     
 
 def band_limit(mag, f, center=480, width_oct=2, notch=False):
@@ -31,9 +40,10 @@ def band_limit(mag, f, center=480, width_oct=2, notch=False):
 
 
 
-def resynth(f, t, Z, sr, slice, muliplier, glide, bandwidth, notch, voices, blur, wave, cf, N=None, g=None):
+def resynth(f, t, Z, sr, slice, muliplier, glide, bandwidth, notch, voices, blur, wave, cf, tune, octave, freeze, fb_ratio, softclip, N=None, g=None):
     amp, freq, phase = np.zeros(voices), np.zeros(voices), np.zeros(voices)
     target_amp, target_freq = np.zeros(voices), np.zeros(voices)
+    feedback = np.zeros(HOP)
     out = []
     sub_out= []
     if N is None:
@@ -50,8 +60,14 @@ def resynth(f, t, Z, sr, slice, muliplier, glide, bandwidth, notch, voices, blur
             target_amp[:k] = 2 * mag[top] # grabbing the amplitudes
             target_freq[:k] = f[top]
         old_amp = amp.copy()
+        
+        ### reeffecting ###
+        ## tuning ##
+        freq = freq * (2**(octave + (tune/12)))
+        ## effects ##
         amp = (blur * amp) + (1-blur) * target_amp # blurs by combining old amplitude with new one
         freq = g * freq + (1-g) * target_freq # glides by combining old frequency with new one
+        
         
         block = np.zeros(HOP)
         for v in range(voices):
@@ -59,7 +75,9 @@ def resynth(f, t, Z, sr, slice, muliplier, glide, bandwidth, notch, voices, blur
             p = phase[v] + ((2 * np.pi * dt) * np.arange(HOP)) # istft manually 
             block += np.linspace(old_amp[v], amp[v], HOP) * osc(p, wave, dt) # adds the voice to the output block 
             phase[v] = (phase[v] + 2 * np.pi * dt * HOP) % (2 * np.pi) # adjusts phase point
-        out.append(block)
+        block += feedback
+        out.append(softclip(block))
+        feedback = block * fb_ratio 
     
     return out
 
@@ -75,10 +93,13 @@ def peak_limit(signal):
     else:
         return signal
 
+def soft_clip(x, drive=1.0):
+    return np.tanh(drive * x) / np.tanh(drive) 
+
 def brain(
     audio, 
     sr, 
-    mix,
+    mix=MIX_DEFAULT,
     slice=SLICE_DEFAULT, 
     muliplier=MULTIPLIER_DEFAULT, 
     glide=GLIDE_DEFAULT, 
@@ -89,9 +110,14 @@ def brain(
     wave=WAVE_DEFAULT, 
     sub=SUB_DEFAULT, 
     cf=CF_DEFAULT, 
+    tune=TUNE_DEFAULT,
+    octave=OCTAVE_DEFAULT,
+    freeze=FREEZE_DEFAULT,
+    feedback=FEEDBACK_DEFAULT,
+    softclip=SOFTCLIP_DEFAULT,
     N=None, 
     g=None):
     
     f,t,Z = convert_raw_data(audio, sr) # stftp
-    output = resynth(f, t, Z, sr, slice, muliplier, glide, bandwidth, notch, voices, blur, wave, cf, N, g)
+    output = resynth(f, t, Z, sr, slice, muliplier, glide, bandwidth, notch, voices, blur, wave, cf, tune, octave, freeze,feedback, softclip, N, g)
     return mix(audio, output, mix)
