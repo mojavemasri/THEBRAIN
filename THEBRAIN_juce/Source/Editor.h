@@ -12,13 +12,16 @@ public:
     {
         const float w = (float) getWidth(), h = (float) getHeight();
         auto x = [w] (float f) { return w * std::log (juce::jlimit (20.0f, 20000.0f, f) / 20.0f) / std::log (1000.0f); };
-        g.fillAll (juce::Colour (0xff101418));
+        g.fillAll (juce::Colour (0xff5a1a1f));
 
         const float cf = *state.getRawParameterValue ("cf"), bw = *state.getRawParameterValue ("bw");
         const bool notch = *state.getRawParameterValue ("notch") > 0.5f;
         const float lo = x (cf * std::pow (2.0f, -bw / 2)), hi = x (cf * std::pow (2.0f, bw / 2));
-        g.setColour (notch ? juce::Colours::black.withAlpha (0.45f) : juce::Colours::white.withAlpha (0.18f));
+        g.setColour (notch ? juce::Colours::white.withAlpha (0.01f) : juce::Colours::black);
         g.fillRect (lo, 0.0f, hi - lo, h);
+        g.setColour (notch ? juce::Colours::black : juce::Colours::white.withAlpha (0.01f));
+        g.fillRect (0.0f, 0.0f, lo, h);
+        g.fillRect (hi, 0.0f, 20000.0f - hi, h);
         for (float db = -48.0f; db <= 0.0f; db += 12.0f)
         {
             const float y = juce::jmap (db, -60.0f, 0.0f, h - 6.0f, 6.0f);
@@ -40,12 +43,7 @@ public:
             if (amp < 0.001f) continue;                             // below -60 dB
             const float px = x (brain.showFreq[v].load (std::memory_order_relaxed));
             const float py = juce::jmap (20.0f * std::log10 (amp), -60.0f, 0.0f, h - 6.0f, 6.0f);
-            // g.drawLine (px, h, px, py, 1.5f);
-            g.setColour (juce::Colour (0xcca8c7bf));
-            curve.startNewSubPath(px, h);
-            curve.quadraticTo(px - 10, h, px, py);
-            g.strokePath (curve, juce::PathStrokeType (1.5f));
-            g.setColour (juce::Colours::orange);
+            g.drawLine (px, h, px, py, 1.5f);
             g.fillEllipse (px - 4, py - 4, 8, 8);
         }
 
@@ -119,7 +117,7 @@ public:
         setSize (900, 700);
     }
 
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff5a1a1f)); }
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff101418)); }
 
     void resized() override
     {
