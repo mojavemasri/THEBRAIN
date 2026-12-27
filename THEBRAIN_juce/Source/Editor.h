@@ -17,8 +17,21 @@ public:
         const float cf = *state.getRawParameterValue ("cf"), bw = *state.getRawParameterValue ("bw");
         const bool notch = *state.getRawParameterValue ("notch") > 0.5f;
         const float lo = x (cf * std::pow (2.0f, -bw / 2)), hi = x (cf * std::pow (2.0f, bw / 2));
-        g.setColour ((notch ? juce::Colours::red : juce::Colours::teal).withAlpha (0.25f));
+        g.setColour (notch ? juce::Colours::black.withAlpha (0.45f) : juce::Colours::white.withAlpha (0.18f));
         g.fillRect (lo, 0.0f, hi - lo, h);
+        for (float db = -48.0f; db <= 0.0f; db += 12.0f)
+        {
+            const float y = juce::jmap (db, -60.0f, 0.0f, h - 6.0f, 6.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.15f));
+            g.drawHorizontalLine ((int) y, 0.0f, w);
+            g.setColour (juce::Colours::white.withAlpha (0.6f));
+            g.drawText (juce::String ((int) db) + " dB", 4, (int) y, 50, 12, juce::Justification::left);
+        }
+        for (float f : { 100.0f, 1000.0f, 10000.0f })
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.15f));
+            g.drawVerticalLine ((int) x (f), 0.0f, h);
+        }
         g.setColour (juce::Colours::orange);
         for (int v = 0; v < Brain::slots; ++v)
         {
@@ -95,14 +108,18 @@ public:
                 sliders.add (new APVTS::SliderAttachment (s, id, *knob));
                 if (id == "slice")               // only the user triggers this, not our updates
                     knob->onDragStart = [this] { endSync(); };
-                knob->setNumDecimalPlacesToDisplay (2);
+                if (dynamic_cast<juce::AudioParameterInt*> (param) == nullptr)
+                {
+                    knob->textFromValueFunction = [] (double v) { return juce::String (v, 2); };
+                    knob->updateText();
+                }
             }
             addAndMakeVisible (controls.getLast());
         }
         setSize (900, 700);
     }
 
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff1c2228)); }
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff5a1a1f)); }
 
     void resized() override
     {
