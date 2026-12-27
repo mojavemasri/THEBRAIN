@@ -24,6 +24,9 @@ public:
 
     std::atomic<float> syncedMs { 0.0f };   // slice length while synced, 0 when free
     std::array<std::atomic<float>, slots> showFreq {}, showAmp {};   // read by the editor
+    static constexpr int scopeSize = 2048;
+    std::array<std::atomic<float>, scopeSize> scopeDry {}, scopeWet {};
+    std::atomic<int> scopePos { 0 };
 
     void prepare (double sampleRate)
     {
@@ -206,6 +209,10 @@ private:
             if (p.envOn) wet[i] *= e;
             const float m = mix.getNextValue();
             out[i] = (1 - m) * in[i] + m * wet[i];
+            const int s = scopePos.load (std::memory_order_relaxed);
+            scopeDry[(size_t) s].store (in[i], std::memory_order_relaxed);
+            scopeWet[(size_t) s].store (wet[i], std::memory_order_relaxed);
+            scopePos.store ((s + 1) % scopeSize, std::memory_order_relaxed);
         }
     }
 

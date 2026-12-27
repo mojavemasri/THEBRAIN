@@ -2,6 +2,51 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Brain.h"
 
+
+class ScopeView : public juce::Component, private juce::Timer
+{
+public:
+    explicit ScopeView (Brain& b) : brain (b) { startTimerHz (30); }
+    bool showDry = false;
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (juce::Colour (0xff101418));
+        g.setColour (juce::Colours::white.withAlpha (0.15f));
+        g.drawHorizontalLine (getHeight() / 2, 0.0f, (float) getWidth());
+        if (showDry) trace (g, brain.scopeDry, juce::Colours::skyblue);
+        trace (g, brain.scopeWet, juce::Colours::orange);
+    }
+
+private:
+    using Buffer = std::array<std::atomic<float>, Brain::scopeSize>;
+
+    void trace (juce::Graphics& g, const Buffer& data, juce::Colour colour)
+    {
+        const int n = Brain::scopeSize, shown = n / 2, oldest = brain.scopePos.load();
+        auto at = [&] (int i) { return data[(size_t) ((oldest + i) % n)].load(); };
+
+        int start = 0;                      // begin at a rising zero crossing, so it holds still
+        for (int i = 1; i < n - shown; ++i)
+            if (at (i - 1) <= 0.0f && at (i) > 0.0f) { start = i; break; }
+
+        juce::Path path;
+        for (int i = 0; i < shown; ++i)
+        {
+            const float px = juce::jmap ((float) i, 0.0f, (float) (shown - 1), 0.0f, (float) getWidth());
+            const float py = juce::jmap (juce::jlimit (-1.0f, 1.0f, at (start + i)),
+                                         -1.0f, 1.0f, (float) getHeight(), 0.0f);
+            if (i == 0) path.startNewSubPath (px, py);
+            else        path.lineTo (px, py);
+        }
+        g.setColour (colour);
+        g.strokePath (path, juce::PathStrokeType (1.5f));
+    }
+
+    void timerCallback() override { repaint(); }
+    Brain& brain;
+};
+
 // Dots are voices: left to right is pitch (log), height is loudness (dB).
 class VoiceView : public juce::Component, private juce::Timer
 {
