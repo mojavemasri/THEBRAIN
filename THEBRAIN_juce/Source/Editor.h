@@ -1,259 +1,370 @@
 #pragma once
-#include <juce_audio_processors/juce_audio_processors.h>
-#include "Brain.h"
+#include "Config.h"
+#include "VoiceView.h"
+using APVTS = juce::AudioProcessorValueTreeState;
 
+inline juce::Font mono (float h) { return juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), h, juce::Font::plain)); }
 
-// Dots are voices: left to right is pitch (log), height is loudness (dB).
-class VoiceView : public juce::Component, private juce::Timer
+struct Look : juce::LookAndFeel_V4
+{
+    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end, juce::Slider& s) override
+    {
+        auto r = juce::Rectangle<int> (x, y, w, h).toFloat().withSizeKeepingCentre ((float) juce::jmin (w, h), (float) juce::jmin (w, h));
+        g.setColour (s.findColour (juce::Slider::rotarySliderFillColourId));
+        g.fillEllipse (r);
+        const auto dot = r.getCentre().getPointOnCircumference (r.getWidth() * 0.38f, start + pos * (end - start));
+        g.setColour (juce::Colours::black);
+        g.fillEllipse (juce::Rectangle<float> (4, 4).withCentre (dot));
+    }
+    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& c, bool over, bool) override
+    {
+        g.setColour (over ? c.brighter (0.1f) : c);
+        g.fillRect (b.getLocalBounds());
+    }
+    juce::Font getTextButtonFont (juce::TextButton&, int h) override { return mono (juce::jmin (15.0f, (float) h * 0.6f)); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return mono (11.0f); }
+};
+
+struct Gif : juce::Component
+{
+    juce::Image strip;
+    int frame = 0;
+    void load (const void* data, int size) { strip = juce::ImageFileFormat::loadFrom (data, (size_t) size); }
+    void step() { frame = (frame + 1) % juce::jmax (1, strip.getHeight() / 160); repaint(); }
+    void paint (juce::Graphics& g) override
+    {
+        g.drawImage (strip, 0, 0, getWidth(), getHeight(), 0, frame * 160, 200, 160);
+    }
+};
+
+struct EnvelopeGraph : juce::Component
+{
+    APVTS& state;
+    juce::Colour fill, line;
+    explicit EnvelopeGraph (APVTS& s) : state (s) {}
+    void paint (juce::Graphics& g) override
+    {
+        auto v = [this] (const char* id) { return state.getRawParameterValue (id)->load(); };
+        g.fillAll (fill);
+        const float w = (float) getWidth() - 12, h = (float) getHeight() - 30, base = (float) getHeight() - 8;
+        // square root keeps short times visible; each stage gets up to 30% of the width
+        const float a = 6 + w * 0.3f * std::sqrt (v ("attack") / 2), d = a + w * 0.3f * std::sqrt (v ("decay") / 5);
+        const float held = d + w * 0.1f, r = held + w * 0.3f * std::sqrt (v ("release") / 5), s = base - h * v ("sustain");
+        juce::Path p;
+        p.startNewSubPath (6, base); p.lineTo (a, base - h); p.lineTo (d, s); p.lineTo (held, s); p.lineTo (r, base);
+        g.setColour (line);
+        g.strokePath (p, juce::PathStrokeType (1.2f));
+    }
+};
+
+// Everything is placed in mockup coordinates (710 x 379); the editor scales it.
+class Canvas : public juce::Component, private juce::Timer
 {
 public:
-    VoiceView (Brain& b, juce::AudioProcessorValueTreeState& s, juce::AudioProcessor& p)
-        : brain (b), state (s), processor (p)
+    Canvas (juce::AudioProcessor& proc, APVTS& s, Brain& b) : state (s), brain (b), view (b, s, proc), graph (s)
     {
-        wetDb.fill (-100.0f);
-        dryDb.fill (-100.0f);
-        addAndMakeVisible (dryButton);
-        startTimerHz (30);
-    }
+        setLookAndFeel (&look);
+        themes = loadConfigs (".theme.yaml");
+        presets = loadConfigs (".preset.yaml");
+        addAndMakeVisible (view);
+        addAndMakeVisible (graph);
+        live.load (BinaryData::live_jpg, BinaryData::live_jpgSize);
+        left.load (BinaryData::left_jpg, BinaryData::left_jpgSize);
+        centre.load (BinaryData::centre_jpg, BinaryData::centre_jpgSize);
+        right.load (BinaryData::right_jpg, BinaryData::right_jpgSize);
+        for (auto* gif : { &live, &left, &centre, &right }) addChildComponent (gif);
 
-    void resized() override { dryButton.setBounds (getWidth() - 110, 38, 100, 22); }
+        knob ("octave", "octave", 19, 209, 24);        knob ("tune", "fine", 57, 209, 24);
+        knob ("slice", "slice", 155, 209, 24, true);   knob ("multdiv", "mult", 214, 209, 24, true);
+        knob ("low", "low", 155, 319, 24, true);       knob ("high", "high", 214, 319, 24, true);
+        knob ("voices", "voices", 410, 206, 24, true); knob ("blur", "blur", 449, 206, 24, true);
+        knob ("glide", "glide", 486, 206, 24, true);   knob ("fb", "feedback", 431, 253, 24, true);
+        knob ("drive", "drive", 472, 253, 24, true);
+        knob ("mix", "dry/wet", 584, 100, 48);         knob ("out", "output", 648, 100, 48);
+        int i = 0;
+        const char* shortNames[] { "atk", "dec", "sus", "rel", "trig" };
+        for (auto* id : { "attack", "decay", "sustain", "release", "thresh" })
+        {
+            knob (id, shortNames[i], 568 + 27 * i, 338, 22);
+            ++i;
+        }
+
+        combo ("division", { 145, 284, 68, 14 }, true); combo ("wave", { 422, 347, 84, 17 }, false);
+        notchButton = toggle ("notch", { 189, 336, 21, 9 }, "notch", "notch", true);
+        toggle ("xfade", { 440, 310, 48, 16 }, "On", "Off", true);
+        sync = toggle ("sync", { 219, 285, 20, 10 }, "sync", "sync", true);
+        freeze = toggle ("freeze", { 595, 53, 95, 24 }, "unfreeze", "freeze", false);
+        toggle ("envon", { 565, 208, 63, 16 }, "envelope on", "envelope off", false);
+        toggle ("sidechain", { 635, 208, 68, 16 }, "sidechain on", "sidechain off", false);
+        trigger = toggle ("trigger", { 577, 244, 39, 11 }, "trigger", "trigger", false);
+
+        for (auto* c : { (juce::Component*) &dry, (juce::Component*) &themeBox, (juce::Component*) &presetButton })
+            addAndMakeVisible (c);
+        dry.setClickingTogglesState (true);
+        dry.onClick = [this] { view.showDry = dry.getToggleState(); applyTheme(); };
+        for (size_t t = 0; t < themes.size(); ++t) themeBox.addItem (themes[t]["name"], (int) t + 1);
+        themeBox.onChange = [this] { state.state.setProperty ("theme", themeBox.getText(), nullptr); applyTheme(); };
+        presetButton.onClick = [this] { showPresets(); };
+
+        view.setBounds (0, 0, 566, 165);      graph.setBounds (571, 240, 130, 93);
+        live.setBounds (281, 260, 104, 80);   left.setBounds (123, 272, 105, 80);
+        centre.setBounds (256, 269, 173, 97); right.setBounds (449, 248, 104, 104);
+        dry.setBounds (12, 310, 83, 13);      themeBox.setBounds (2, 343, 108, 16);
+        presetButton.setBounds (584, 9, 120, 29);
+
+        themeBox.setSelectedItemIndex (0, juce::dontSendNotification);
+        for (size_t t = 0; t < themes.size(); ++t)
+            if (themes[t]["name"] == state.state.getProperty ("theme").toString())
+                themeBox.setSelectedItemIndex ((int) t, juce::dontSendNotification);
+        setSize (710, 379);
+        applyTheme();
+        startTimerHz (12);
+    }
+    ~Canvas() override { setLookAndFeel (nullptr); }
 
     void paint (juce::Graphics& g) override
     {
-        const float w = (float) getWidth(), h = (float) getHeight();
-        auto x = [w] (float f) { return w * std::log (juce::jlimit (20.0f, 20000.0f, f) / 20.0f) / std::log (1000.0f); };
-        g.fillAll (juce::Colour (0xff5a1a1f));
+        g.fillAll (colour ("background"));
+        juce::Path blob;    // the brain-shaped title badge
+        blob.startNewSubPath (282, 170);
+        for (auto [px, py] : { std::pair { 345, 170 }, { 381, 185 }, { 403, 213 }, { 382, 221 }, { 392, 238 },
+                               { 357, 232 }, { 340, 249 }, { 317, 250 }, { 305, 232 }, { 266, 232 }, { 253, 214 } })
+            blob.lineTo ((float) px, (float) py);
+        blob.closeSubPath();
+        g.setColour (colour ("logo"));
+        g.fillPath (blob);
 
-        const float cf = *state.getRawParameterValue ("cf"), bw = *state.getRawParameterValue ("bw");
-        const bool notch = *state.getRawParameterValue ("notch") > 0.5f;
-        const float lo = x (cf * std::pow (2.0f, -bw / 2)), hi = x (cf * std::pow (2.0f, bw / 2));
-        g.setColour (notch ? juce::Colours::white.withAlpha (0.01f) : juce::Colours::black);
-        g.fillRect (lo, 0.0f, hi - lo, h);
-        g.setColour (notch ? juce::Colours::black : juce::Colours::white.withAlpha (0.01f));
-        g.fillRect (0.0f, 0.0f, lo, h);
-        g.fillRect (hi, 0.0f, 20000.0f - hi, h);
-        for (float db = -48.0f; db <= 0.0f; db += 12.0f)
+        g.setColour (colour ("logo_text"));
+        text (g, "THE BRAIN", 328, 205, 21);
+        text (g, "spectral\nre-synthesizer", 328, 224, 8);
+        g.setColour (colour ("main"));
+        text (g, "tune", 52, 188, 21);
+        text (g, "view", 52, 288, 21);
+        text (g, "theme", 52, 334, 9);
+        text (g, "envelope", 634, 188, 21);
+        if (frozen)
         {
-            const float y = juce::jmap (db, -60.0f, 0.0f, h - 6.0f, 6.0f);
-            g.setColour (juce::Colours::white.withAlpha (0.15f));
-            g.drawHorizontalLine ((int) y, 0.0f, w);
-            g.setColour (juce::Colours::white.withAlpha (0.6f));
-            g.drawText (juce::String ((int) db) + " dB", 4, (int) y, 50, 12, juce::Justification::left);
+            text (g, "BRAIN\nFREEZE!", 175, 201, 19);
+            text (g, "resynth", 461, 184, 21);
+            text (g, "waveform", 464, 208, 9);
         }
-        for (float f : { 100.0f, 1000.0f, 10000.0f })
+        else
         {
-            g.setColour (juce::Colours::white.withAlpha (0.15f));
-            g.drawVerticalLine ((int) x (f), 0.0f, h);
+            text (g, "waveform", 464, 338, 9);
+            text (g, "analyze", 193, 188, 21);
+            text (g, "resynth", 461, 184, 21);
+            text (g, "tempo sync", 193, 273, 9);
+            text (g, "filter", 198, 312, 9);
+            text (g, "crossfade", 464, 301, 9);
+            text (g, "beware high frequency\nbrain activity", 333, 353, 8);
         }
-        // live spectra, then faded voice markers on top
-        if (dryButton.getToggleState())
-            drawSpectrum (g, dryDb, juce::Colours::skyblue);
-        drawSpectrum (g, wetDb, juce::Colours::orange);
-
-        g.setColour (juce::Colours::orange.withAlpha (voiceAlpha));
-        for (int v = 0; v < Brain::slots; ++v)
-        {
-            const float amp = brain.showAmp[v].load (std::memory_order_relaxed);
-            if (amp < 0.001f) continue;                             // below -60 dB
-            const float px = x (brain.showFreq[v].load (std::memory_order_relaxed));
-            const float py = juce::jmap (20.0f * std::log10 (amp), -60.0f, 0.0f, h - 6.0f, 6.0f);
-            g.drawLine (px, h, px, py, 1.5f);
-            g.fillEllipse (px - 4, py - 4, 8, 8);
-        }
-
-        g.setColour (juce::Colours::grey);
-        for (auto [f, label] : { std::pair { 100.0f, "100" }, { 1000.0f, "1k" }, { 10000.0f, "10k" } })
-            g.drawText (label, (int) x (f) - 20, (int) h - 16, 40, 14, juce::Justification::centred);
     }
 
 private:
-    static constexpr int fftSize = Brain::scopeSize, bins = fftSize / 2 + 1;
-    static constexpr float voiceAlpha = 0.25f;          // stems and dots: 1.0 = solid
-    using Levels = std::array<float, bins>;
-    using Buffer = std::array<std::atomic<float>, fftSize>;
+    struct Knob : juce::Slider { juce::String name; bool analysis = false; };
 
-    // turn the latest samples into a level in dB for each FFT bin
-    void analyse (const Buffer& data, Levels& levels)
+    static void text (juce::Graphics& g, const juce::String& t, int cx, int cy, float size)
     {
-        std::array<float, 2 * fftSize> work {};
-        const int oldest = brain.scopePos.load();
-        for (int i = 0; i < fftSize; ++i)
-        {
-            const float window = 0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * (float) i / (float) fftSize);
-            work[(size_t) i] = window * data[(size_t) ((oldest + i) % fftSize)].load();
-        }
-        fft.performFrequencyOnlyForwardTransform (work.data(), true);
-
-        for (int k = 0; k < bins; ++k)
-        {
-            // same scale as the dots: a full-volume sine reads 0 dB
-            const float db = juce::Decibels::gainToDecibels (work[(size_t) k] * 4.0f / (float) fftSize, -100.0f);
-            levels[(size_t) k] = juce::jmax (db, levels[(size_t) k] - 3.0f);   // jump up, fall gently
-        }
+        g.setFont (mono (size));
+        g.drawFittedText (t, cx - 90, cy - 25, 180, 50, juce::Justification::centred, 2);
     }
 
-    void drawSpectrum (juce::Graphics& g, const Levels& levels, juce::Colour colour)
+    juce::Colour colour (const char* key) const
     {
-        float alpha_ratio = 1;
-        float max_level = *std::max_element (levels.begin(), levels.end());
-        if (max_level <= -30.0f){
-            alpha_ratio =  2 + max_level/30.0f;
-        }
-        if (*std::max_element (levels.begin(), levels.end()) <= -60.0f) return;
-        const double rate = processor.getSampleRate();
-        if (rate <= 0.0) return;
+        const auto i = (size_t) juce::jmax (0, themeBox.getSelectedItemIndex());
+        return juce::Colour::fromString ("ff" + themes[i][key]);
+    }
 
-        const float w = (float) getWidth(), h = (float) getHeight();
-        auto binAt = [&] (float px) { return 20.0f * std::pow (1000.0f, px / w) * (float) (fftSize / rate); };
+    // small knobs: name above, value below; other knobs: name below
+    void knob (const char* id, const char* name, int x, int y, int d, bool hideWhenFrozen = false)
+    {
+        auto* k = knobs.add (new Knob());
+        k->name = name;
+        k->analysis = hideWhenFrozen;
+        k->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        k->setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        k->setBounds (x, y, d, d);
+        addAndMakeVisible (k);
+        sliderLinks.add (new APVTS::SliderAttachment (state, id, *k));
 
-        juce::Path line;
-        for (int px = 0; px < getWidth(); ++px)
+        auto* param = state.getParameter (id);
+        const juce::String key (id);
+        k->textFromValueFunction = [param, key] (double v) -> juce::String
         {
-            const float from = juce::jlimit (0.0f, (float) (bins - 2), binAt ((float) px));
-            const float to   = juce::jlimit (0.0f, (float) (bins - 2), binAt ((float) px + 1.0f));
-
-            // low notes: blend between two bins. High notes: take the loudest bin in the pixel.
-            const int k = (int) from;
-            float db = juce::jmap (from - (float) k, levels[(size_t) k], levels[(size_t) k + 1]);
-            for (int j = k + 1; j <= (int) to; ++j)
-                db = juce::jmax (db, levels[(size_t) j]);
-
-            const float y = juce::jmap (juce::jlimit (-60.0f, 0.0f, db), -60.0f, 0.0f, h - 6.0f, 6.0f);
-            if (px == 0) line.startNewSubPath (0.0f, y);
-            else         line.lineTo ((float) px, y);
+            if (key == "low" || key == "high") return v < 1000 ? juce::String (v, 0) + " Hz" : juce::String (v / 1000, 2) + "k Hz";
+            if (key == "slice") return juce::String (v, 2) + " ms";
+            if (key == "tune")  return juce::String (v, 2) + " st";
+            if (dynamic_cast<juce::AudioParameterFloat*> (param) != nullptr) return juce::String (v, 2);
+            return param->getText (param->convertTo0to1 ((float) v), 16);
+        };
+        auto* name_ = labels.add (new juce::Label ({}, name));
+        auto* value = labels.add (new juce::Label());
+        const bool big = d > 30, envelope = y > 330;
+        for (auto* l : { name_, value })
+        {
+            l->setJustificationType (juce::Justification::centred);
+            l->setFont (mono (big ? 10.0f : envelope ? 7.0f : 8.0f));
+            l->setMinimumHorizontalScale (0.8f);
+            addChildComponent (l);
         }
+        name_->setBounds (x - 14, (big || envelope) ? y + d + 1 : y - 13, d + 28, 12);
+        if (envelope) name_->setBounds (x - 3, y + d + 1, d + 6, 12);
+        value->setBounds (x - 14, y + d + 1, d + 28, 12);
+        name_->setVisible (true);
+        value->setVisible (! big && ! envelope);
+        k->getProperties().set ("label", labels.size() - 2);
+        k->onValueChange = [k, value] { value->setText (k->getTextFromValue (k->getValue()), juce::dontSendNotification); };
+        k->onValueChange();
+        if (big || envelope) k->setPopupDisplayEnabled (true, false, this);
+        if (key == "slice" || key == "multdiv") k->onDragStart = [this] { set ("sync", 0); };
+    }
 
-        juce::Path fill (line);
-        fill.lineTo (w, h);
-        fill.lineTo (0.0f, h);
-        fill.closeSubPath();
-        g.setColour (colour.withAlpha (0.15f * alpha_ratio));
-        g.fillPath (fill);
-        g.setColour (colour.withAlpha (alpha_ratio));
-        g.strokePath (line, juce::PathStrokeType (1.5f));
+    juce::TextButton* toggle (const char* id, juce::Rectangle<int> r, const char* on, const char* off, bool analysis)
+    {
+        auto* t = toggles.add (new juce::TextButton());
+        t->getProperties().set ("on", on);
+        t->getProperties().set ("off", off);
+        t->getProperties().set ("analysis", analysis);
+        t->setClickingTogglesState (true);
+        t->setBounds (r);
+        addAndMakeVisible (t);
+        buttonLinks.add (new APVTS::ButtonAttachment (state, id, *t));
+        return t;
+    }
+
+    void combo (const char* id, juce::Rectangle<int> r, bool analysis)
+    {
+        auto* c = combos.add (new juce::ComboBox());
+        c->addItemList (dynamic_cast<juce::AudioParameterChoice*> (state.getParameter (id))->choices, 1);
+        c->setBounds (r);
+        c->getProperties().set ("analysis", analysis);
+        addAndMakeVisible (c);
+        comboLinks.add (new APVTS::ComboBoxAttachment (state, id, *c));
+    }
+
+    void applyTheme()
+    {
+        const auto main = colour ("main"), on = colour ("on"), off = colour ("off");
+        auto paintButton = [] (juce::TextButton& b, juce::Colour c)
+        {
+            b.setColour (juce::TextButton::buttonColourId, c);
+            b.setColour (juce::TextButton::buttonOnColourId, c);
+            const auto ink = c.getPerceivedBrightness() > 0.55f ? juce::Colours::black : juce::Colours::white;
+            b.setColour (juce::TextButton::textColourOffId, ink);
+            b.setColour (juce::TextButton::textColourOnId, ink);
+        };
+        for (auto* t : toggles)
+        {
+            const bool active = t->getToggleState();
+            // notch and freeze swap colours compared with ordinary switches
+            const bool lit = (t == notchButton || t == freeze) ? ! active : active;
+            t->setButtonText (t->getProperties()[active ? "on" : "off"].toString());
+            paintButton (*t, lit ? on : off);
+        }
+        dry.setButtonText (dry.getToggleState() ? "hide dry" : "show dry");
+        paintButton (dry, dry.getToggleState() ? on : off);
+        paintButton (presetButton, main.withAlpha (0.25f));
+        presetButton.setColour (juce::TextButton::textColourOffId, main);
+        for (auto* k : knobs) k->setColour (juce::Slider::rotarySliderFillColourId, main);
+        for (auto* l : labels) l->setColour (juce::Label::textColourId, main);
+        look.setColour (juce::ComboBox::backgroundColourId, off);
+        look.setColour (juce::ComboBox::textColourId, juce::Colours::white);
+        look.setColour (juce::ComboBox::outlineColourId, off);
+        view.gridColour = colour ("grid_bg"); view.excluded = off;
+        view.dryColour = colour ("dry");      view.waveColour = colour ("wave");
+        graph.fill = colour ("grid_bg");      graph.line = main;
+        sendLookAndFeelChange();
+        repaint();
+    }
+
+    void showPresets()
+    {
+        juce::PopupMenu menu;
+        for (size_t i = 0; i < presets.size(); ++i) menu.addItem ((int) i + 1, presets[i]["name"]);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
+            [safe = juce::Component::SafePointer<Canvas> (this)] (int choice)
+            {
+                if (safe == nullptr || choice == 0) return;
+                for (auto* p : safe->state.processor.getParameters())   // start from defaults
+                    p->setValueNotifyingHost (p->getDefaultValue());
+                const auto& preset = safe->presets[(size_t) choice - 1];
+                for (const auto& key : preset.getAllKeys())
+                    if (auto* p = safe->state.getParameter (key))
+                    {
+                        const auto v = preset[key];
+                        p->setValueNotifyingHost (v.containsOnly ("-.0123456789") ? p->convertTo0to1 (v.getFloatValue())
+                                                                                  : p->getValueForText (v));
+                    }
+            });
+    }
+
+    void set (const char* id, float value)
+    {
+        auto* p = state.getParameter (id);
+        const float target = p->convertTo0to1 (value);
+        if (std::abs (p->getValue() - target) > 1.0e-4f) p->setValueNotifyingHost (target);
     }
 
     void timerCallback() override
     {
-        analyse (brain.scopeWet, wetDb);
-        analyse (brain.scopeDry, dryDb);
-        repaint();
-    }
+        if (brain.syncedMs.load() > 0 && sync->getToggleState()) { set ("slice", brain.syncedMs.load()); set ("multdiv", 3); }
 
-    Brain& brain;
-    juce::AudioProcessorValueTreeState& state;
-    juce::AudioProcessor& processor;
-    juce::dsp::FFT fft { Brain::order };
-    Levels wetDb {}, dryDb {};
-    juce::ToggleButton dryButton { "Show dry" };
-};
-
-// One control per parameter, so new parameters appear automatically.
-class BrainEditor : public juce::AudioProcessorEditor, private juce::Timer
-{
-    using APVTS = juce::AudioProcessorValueTreeState;
-public:
-    BrainEditor (juce::AudioProcessor& proc, APVTS& s, Brain& brain)
-        : AudioProcessorEditor (proc), state (s), engine (brain), view (brain, s, proc)
-    {
-        addAndMakeVisible (view);
-        addAndMakeVisible (syncButton);
-        syncButton.setClickingTogglesState (true);
-        syncButton.setColour (juce::TextButton::buttonOnColourId, juce::Colours::orange);
-        syncAttachment = std::make_unique<APVTS::ButtonAttachment> (s, "sync", syncButton);
-        startTimerHz (20);
-
-        for (auto* base : proc.getParameters())
+        frozen = freeze->getToggleState();
+        for (auto* k : knobs)
         {
-            auto* param = dynamic_cast<juce::RangedAudioParameter*> (base);
-            if (param == nullptr) continue;
-            const auto id = param->getParameterID();
-            if (id == "sync") continue;          // has its own button
-            auto* label = labels.add (new juce::Label ({}, param->getName (32)));
-            label->setJustificationType (juce::Justification::centred);
-            addAndMakeVisible (label);
-
-            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (param))
-            {
-                auto* box = new juce::ComboBox();
-                box->addItemList (choice->choices, 1);
-                controls.add (box);
-                combos.add (new APVTS::ComboBoxAttachment (s, id, *box));
-                if (id == "multdiv")             // picking another multiplier ends sync
-                    box->onChange = [this, box] { if (box->getSelectedItemIndex() != 3) endSync(); };
-            }
-            else if (dynamic_cast<juce::AudioParameterBool*> (param) != nullptr)
-            {
-                auto* button = new juce::ToggleButton ("On");
-                controls.add (button);
-                buttons.add (new APVTS::ButtonAttachment (s, id, *button));
-            }
-            else
-            {
-                auto* knob = new juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag,
-                                               juce::Slider::TextBoxBelow);
-                controls.add (knob);
-                sliders.add (new APVTS::SliderAttachment (s, id, *knob));
-                if (id == "slice")               // only the user triggers this, not our updates
-                    knob->onDragStart = [this] { endSync(); };
-                if (dynamic_cast<juce::AudioParameterInt*> (param) == nullptr)
-                {
-                    knob->textFromValueFunction = [] (double v) { return juce::String (v, 2); };
-                    knob->updateText();
-                }
-            }
-            addAndMakeVisible (controls.getLast());
+            const bool show = ! (frozen && k->analysis);
+            const int label = k->getProperties()["label"];
+            k->setVisible (show);
+            labels[label]->setVisible (show);
+            labels[label + 1]->setVisible (show && k->getWidth() <= 30 && k->getY() < 330);
         }
-        setSize (900, 800); 
-    }
+        for (auto* t : toggles) if (t->getProperties()["analysis"]) t->setVisible (! frozen);
+        for (auto* c : combos)  if (c->getProperties()["analysis"]) c->setVisible (! frozen);
+        live.setVisible (! frozen);
+        for (auto* c : combos) if (! c->getProperties()["analysis"]) c->setTopLeftPosition (422, frozen ? 217 : 347);
+        for (auto* gif : { &left, &centre, &right }) gif->setVisible (frozen);
+        for (auto* gif : { &live, &left, &centre, &right }) gif->step();
+        graph.repaint();
 
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff101418)); }
-
-    void resized() override
-    {
-        auto area = getLocalBounds().reduced (10);
-        view.setBounds (area.removeFromTop (320));
-        syncButton.setBounds (view.getRight() - 110, view.getY() + 8, 100, 24);
-        const int columns = 8, rows = (controls.size() + columns - 1) / columns;
-        const int w = area.getWidth() / columns, h = area.getHeight() / juce::jmax (1, rows);
-        for (int i = 0; i < controls.size(); ++i)
-        {
-            juce::Rectangle<int> cell (area.getX() + (i % columns) * w, area.getY() + (i / columns) * h, w, h);
-            labels[i]->setBounds (cell.removeFromTop (20));
-            auto* c = controls[i];
-            if (dynamic_cast<juce::Slider*> (c) != nullptr)         c->setBounds (cell.reduced (4));
-            else                                                    c->setBounds (cell.withSizeKeepingCentre (w - 16, 24));
-        }
-    }
-
-private:
-    void set (const char* id, float value)
-    {
-        auto* param = state.getParameter (id);
-        const float target = param->convertTo0to1 (value);
-        if (std::abs (param->getValue() - target) > 1.0e-4f)
-            param->setValueNotifyingHost (target);
-    }
-
-    void endSync() { set ("sync", 0.0f); }
-
-    void timerCallback() override        // show the synced values on the controls
-    {
-        const float ms = engine.syncedMs.load();
-        if (ms <= 0.0f || *state.getRawParameterValue ("sync") < 0.5f) return;
-        set ("slice", ms);
-        set ("multdiv", 3);              // x1
+        juce::String now (frozen ? "f" : "-");      // restyle only when a switch changes
+        for (auto* t : toggles) now << (t->getToggleState() ? '1' : '0');
+        if (now != lastSwitches) { lastSwitches = now; applyTheme(); }
     }
 
     APVTS& state;
-    Brain& engine;
+    Brain& brain;
+    Look look;
     VoiceView view;
-    juce::TextButton syncButton { "Sync tempo" };
-    juce::ToggleButton dryButton { "Show dry" };
-    std::unique_ptr<APVTS::ButtonAttachment> syncAttachment;
+    EnvelopeGraph graph;
+    Gif live, left, centre, right;
+    bool frozen = false;
+    juce::String lastSwitches;
+    std::vector<juce::StringPairArray> themes, presets;
+    juce::TextButton dry, presetButton { "PRESETS" };
+    juce::ComboBox themeBox;
+    juce::OwnedArray<Knob> knobs;
     juce::OwnedArray<juce::Label> labels;
-    juce::OwnedArray<juce::Component> controls;
-    juce::OwnedArray<APVTS::SliderAttachment> sliders;     // destroyed before their controls
-    juce::OwnedArray<APVTS::ButtonAttachment> buttons;
-    juce::OwnedArray<APVTS::ComboBoxAttachment> combos;
+    juce::OwnedArray<juce::TextButton> toggles;
+    juce::OwnedArray<juce::ComboBox> combos;
+    juce::OwnedArray<APVTS::SliderAttachment> sliderLinks;
+    juce::OwnedArray<APVTS::ButtonAttachment> buttonLinks;
+    juce::OwnedArray<APVTS::ComboBoxAttachment> comboLinks;
+    juce::TextButton *freeze = nullptr, *sync = nullptr, *notchButton = nullptr, *trigger = nullptr;
+};
+
+class BrainEditor : public juce::AudioProcessorEditor
+{
+public:
+    BrainEditor (juce::AudioProcessor& proc, APVTS& s, Brain& brain) : AudioProcessorEditor (proc), canvas (proc, s, brain)
+    {
+        addAndMakeVisible (canvas);
+        setResizable (true, true);
+        setResizeLimits (710, 379, 1420, 758);
+        getConstrainer()->setFixedAspectRatio (710.0 / 379.0);
+        setSize (994, 531);
+    }
+    void resized() override { canvas.setTransform (juce::AffineTransform::scale ((float) getWidth() / 710.0f)); }
+
+private:
+    Canvas canvas;
 };

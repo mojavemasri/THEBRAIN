@@ -111,4 +111,5 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/THEBRAIN_AU.dir/DependInfo.cmake"
   "CMakeFiles/THEBRAIN_VST3.dir/DependInfo.cmake"
   "CMakeFiles/juce_vst3_helper.dir/DependInfo.cmake"
+  "CMakeFiles/BrainAssets.dir/DependInfo.cmake"
   )

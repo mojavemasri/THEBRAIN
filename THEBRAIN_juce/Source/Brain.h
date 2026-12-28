@@ -17,7 +17,7 @@ public:
     struct Params {
         int voices = 16, wave = 1, octave = 0;   // wave: sine, triangle, saw, square, pulse
         float sliceMs = 200, multiplier = 8, blur = 0.2f, glide = 0.3f;
-        float cf = 1000, bandwidth = 4, tune = 0, feedback = 0, drive = 1, mix = 0.5f;
+        float low = 60, high = 11500, tune = 0, feedback = 0, drive = 1, mix = 0.5f;
         float attack = 0.01f, decay = 0.2f, sustain = 0.7f, release = 0.5f, threshold = 0.05f;
         bool notch = false, freeze = false, envOn = false, crossfade = false;
     } p;
@@ -70,7 +70,7 @@ private:
         for (int i = 0; i < size; ++i) fft[i] = buf[i] * win[i];
         transform.performFrequencyOnlyForwardTransform (fft.data(), true);
 
-        const double lo = p.cf * std::pow (2.0, -p.bandwidth / 2), hi = p.cf * std::pow (2.0, p.bandwidth / 2);
+        const double lo = std::min (p.low, p.high), hi = std::max (p.low, p.high);
         for (int k = 0; k <= size / 2; ++k)
         {
             const double f = k * sr / size;

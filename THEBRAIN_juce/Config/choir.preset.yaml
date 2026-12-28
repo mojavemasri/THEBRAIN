@@ -1,0 +1,8 @@
+name: Frozen choir
+voices: 40
+blur: 0.75
+slice: 400
+wave: Sine
+xfade: 1
+fb: 0.3
+mix: 0.8

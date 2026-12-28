@@ -241,6 +241,19 @@ juce_vst3_helper/fast:
 .PHONY : juce_vst3_helper/fast
 
 #=============================================================================
+# Target rules for targets named BrainAssets
+
+# Build rule for target.
+BrainAssets: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 BrainAssets
+.PHONY : BrainAssets
+
+# fast build rule for target.
+BrainAssets/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/build
+.PHONY : BrainAssets/fast
+
+#=============================================================================
 # Convenience rules to build test dependencies.
 
 # Build the dependencies of a test.
@@ -1042,6 +1055,246 @@ _deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN.dir/build.make CMakeFiles/THEBRAIN.dir/_deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.s
 .PHONY : _deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.s
 
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.s
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.o: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.o
+
+# target to build an object file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.o
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.o
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.i: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.i
+
+# target to preprocess a source file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.i
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.i
+
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.s: juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.s
+
+# target to generate assembly for a file
+juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.s
+.PHONY : juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -1055,6 +1308,7 @@ help:
 	@echo "... list_install_components"
 	@echo "... rebuild_cache"
 	@echo "... THEBRAIN_All"
+	@echo "... BrainAssets"
 	@echo "... THEBRAIN"
 	@echo "... THEBRAIN_AU"
 	@echo "... THEBRAIN_Standalone"
@@ -1150,6 +1404,36 @@ help:
 	@echo "... _deps/juce-src/modules/juce_gui_extra/juce_gui_extra.o"
 	@echo "... _deps/juce-src/modules/juce_gui_extra/juce_gui_extra.i"
 	@echo "... _deps/juce-src/modules/juce_gui_extra/juce_gui_extra.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.s"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.o"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.i"
+	@echo "... juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.s"
 .PHONY : help
 
 

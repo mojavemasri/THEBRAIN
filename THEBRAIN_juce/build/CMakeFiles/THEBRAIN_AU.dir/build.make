@@ -260,6 +260,7 @@ THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN: CMakeF
 THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN: CMakeFiles/THEBRAIN_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm.o
 THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN: CMakeFiles/THEBRAIN_AU.dir/build.make
 THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN: THEBRAIN_artefacts/Release/libTHEBRAIN_SharedCode.a
+THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN: libBrainAssets.a
 THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN: CMakeFiles/THEBRAIN_AU.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Linking CXX CFBundle shared module THEBRAIN_artefacts/Release/AU/THEBRAIN.component/Contents/MacOS/THEBRAIN"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/THEBRAIN_AU.dir/link.txt --verbose=$(VERBOSE)

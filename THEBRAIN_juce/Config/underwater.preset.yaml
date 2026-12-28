@@ -1,0 +1,8 @@
+name: Underwater
+voices: 24
+blur: 0.5
+glide: 0.5
+wave: Triangle
+octave: -1
+high: 1500
+fb: 0.5

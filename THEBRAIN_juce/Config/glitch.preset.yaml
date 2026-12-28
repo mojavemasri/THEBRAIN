@@ -1,0 +1,9 @@
+name: Glitch brain
+voices: 8
+slice: 60
+blur: 0
+glide: 0
+wave: Square
+low: 200
+high: 4000
+mix: 0.7

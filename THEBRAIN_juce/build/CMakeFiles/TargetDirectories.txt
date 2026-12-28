@@ -4,6 +4,7 @@
 /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/THEBRAIN_AU.dir
 /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/THEBRAIN_VST3.dir
 /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/juce_vst3_helper.dir
+/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/BrainAssets.dir
 /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/edit_cache.dir
 /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/rebuild_cache.dir
 /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles/list_install_components.dir

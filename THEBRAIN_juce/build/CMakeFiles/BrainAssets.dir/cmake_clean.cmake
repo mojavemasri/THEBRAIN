@@ -1,0 +1,40 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp.o.d"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.o"
+  "CMakeFiles/BrainAssets.dir/juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp.o.d"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData.h"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData1.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData10.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData2.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData3.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData4.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData5.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData6.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData7.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData8.cpp"
+  "juce_binarydata_BrainAssets/JuceLibraryCode/BinaryData9.cpp"
+  "libBrainAssets.a"
+  "libBrainAssets.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/BrainAssets.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()

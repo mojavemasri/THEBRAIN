@@ -17,7 +17,7 @@ static APVTS::ParameterLayout layout()
 
     num ("slice", "Slice (ms)", 10, 4000, 200, 0.3f);   l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "multdiv", 1 }, "Multiplier",
            juce::StringArray { "/8", "/4", "/2", "x1", "x2", "x3", "x4", "x6", "x8" }, 3));
-    num ("cf", "Center (Hz)", 20, 11500, 1000, 0.3f);   num ("bw", "Bandwidth (oct)", 0.2f, 20, 4);
+    num ("low", "Low", 20, 11500, 60, 0.3f);           num ("high", "High", 20, 11500, 11500, 0.3f);
     flag ("notch", "Notch");                            whole ("voices", "Voices", 1, 50, 16);
     num ("blur", "Blur", 0, 1, 0.2f);                   num ("glide", "Glide", 0, 1, 0.3f);
     flag ("freeze", "Freeze");                          num ("fb", "Feedback", 0, 1, 0);
@@ -79,8 +79,8 @@ public:
         auto get = [this] (const char* id) { return state.getRawParameterValue (id)->load(); };
         auto& p = brain.p;
         p.sliceMs = get ("slice");  const float factors[] { 0.125f, 0.25f, 0.5f, 1, 2, 3, 4, 6, 8 };
-        p.multiplier = factors[(int) get ("multdiv")];  p.cf = get ("cf");
-        p.bandwidth = get ("bw");   p.notch = get ("notch") > 0.5f;
+        p.multiplier = factors[(int) get ("multdiv")];  p.low = get ("low");  p.high = get ("high");
+        p.notch = get ("notch") > 0.5f;
         p.voices = (int) get ("voices");  p.blur = get ("blur");  p.glide = get ("glide");
         p.freeze = get ("freeze") > 0.5f; p.feedback = get ("fb"); p.drive = get ("drive");
         p.wave = (int) get ("wave"); p.octave = (int) get ("octave"); p.tune = get ("tune");

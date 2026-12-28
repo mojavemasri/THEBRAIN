@@ -3519,6 +3519,7 @@ endif()
 # all_module_files at extras/Build/CMake/JUCEModuleSupport.cmake:222 (file)
 file(GLOB_RECURSE NEW_GLOB LIST_DIRECTORIES false RELATIVE "/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules" "/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/_deps/juce-src/modules/juce_product_unlocking/*")
 set(OLD_GLOB
+  "juce_product_unlocking/.DS_Store"
   "juce_product_unlocking/in_app_purchases/juce_InAppPurchases.cpp"
   "juce_product_unlocking/in_app_purchases/juce_InAppPurchases.h"
   "juce_product_unlocking/juce_product_unlocking.cpp"

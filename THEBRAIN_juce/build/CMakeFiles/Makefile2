@@ -68,6 +68,7 @@ all: CMakeFiles/THEBRAIN_Standalone.dir/all
 all: CMakeFiles/THEBRAIN_AU.dir/all
 all: CMakeFiles/THEBRAIN_VST3.dir/all
 all: CMakeFiles/juce_vst3_helper.dir/all
+all: CMakeFiles/BrainAssets.dir/all
 all: _deps/juce-build/all
 .PHONY : all
 
@@ -77,6 +78,7 @@ codegen: CMakeFiles/THEBRAIN_Standalone.dir/codegen
 codegen: CMakeFiles/THEBRAIN_AU.dir/codegen
 codegen: CMakeFiles/THEBRAIN_VST3.dir/codegen
 codegen: CMakeFiles/juce_vst3_helper.dir/codegen
+codegen: CMakeFiles/BrainAssets.dir/codegen
 codegen: _deps/juce-build/codegen
 .PHONY : codegen
 
@@ -91,6 +93,7 @@ clean: CMakeFiles/THEBRAIN_Standalone.dir/clean
 clean: CMakeFiles/THEBRAIN_AU.dir/clean
 clean: CMakeFiles/THEBRAIN_VST3.dir/clean
 clean: CMakeFiles/juce_vst3_helper.dir/clean
+clean: CMakeFiles/BrainAssets.dir/clean
 clean: _deps/juce-build/clean
 .PHONY : clean
 
@@ -178,15 +181,15 @@ _deps/juce-build/modules/clean:
 # Target rules for target CMakeFiles/THEBRAIN.dir
 
 # All Build rule for target.
-CMakeFiles/THEBRAIN.dir/all:
+CMakeFiles/THEBRAIN.dir/all: CMakeFiles/BrainAssets.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN.dir/build.make CMakeFiles/THEBRAIN.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN.dir/build.make CMakeFiles/THEBRAIN.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 "Built target THEBRAIN"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 "Built target THEBRAIN"
 .PHONY : CMakeFiles/THEBRAIN.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/THEBRAIN.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 19
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 31
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/THEBRAIN.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 0
 .PHONY : CMakeFiles/THEBRAIN.dir/rule
@@ -198,7 +201,7 @@ THEBRAIN: CMakeFiles/THEBRAIN.dir/rule
 # codegen rule for target.
 CMakeFiles/THEBRAIN.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN.dir/build.make CMakeFiles/THEBRAIN.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 "Finished codegen for target THEBRAIN"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 "Finished codegen for target THEBRAIN"
 .PHONY : CMakeFiles/THEBRAIN.dir/codegen
 
 # clean rule for target.
@@ -220,7 +223,7 @@ CMakeFiles/THEBRAIN_All.dir/all: CMakeFiles/THEBRAIN_VST3.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/THEBRAIN_All.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 60
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 72
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/THEBRAIN_All.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 0
 .PHONY : CMakeFiles/THEBRAIN_All.dir/rule
@@ -247,14 +250,15 @@ CMakeFiles/THEBRAIN_All.dir/clean:
 
 # All Build rule for target.
 CMakeFiles/THEBRAIN_Standalone.dir/all: CMakeFiles/THEBRAIN.dir/all
+CMakeFiles/THEBRAIN_Standalone.dir/all: CMakeFiles/BrainAssets.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_Standalone.dir/build.make CMakeFiles/THEBRAIN_Standalone.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_Standalone.dir/build.make CMakeFiles/THEBRAIN_Standalone.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=33,34,35,36,37,38,39,40,41,42,43,44,45 "Built target THEBRAIN_Standalone"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=45,46,47,48,49,50,51,52,53,54,55,56,57 "Built target THEBRAIN_Standalone"
 .PHONY : CMakeFiles/THEBRAIN_Standalone.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/THEBRAIN_Standalone.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 32
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 44
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/THEBRAIN_Standalone.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 0
 .PHONY : CMakeFiles/THEBRAIN_Standalone.dir/rule
@@ -266,7 +270,7 @@ THEBRAIN_Standalone: CMakeFiles/THEBRAIN_Standalone.dir/rule
 # codegen rule for target.
 CMakeFiles/THEBRAIN_Standalone.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_Standalone.dir/build.make CMakeFiles/THEBRAIN_Standalone.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=33,34,35,36,37,38,39,40,41,42,43,44,45 "Finished codegen for target THEBRAIN_Standalone"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=45,46,47,48,49,50,51,52,53,54,55,56,57 "Finished codegen for target THEBRAIN_Standalone"
 .PHONY : CMakeFiles/THEBRAIN_Standalone.dir/codegen
 
 # clean rule for target.
@@ -279,14 +283,15 @@ CMakeFiles/THEBRAIN_Standalone.dir/clean:
 
 # All Build rule for target.
 CMakeFiles/THEBRAIN_AU.dir/all: CMakeFiles/THEBRAIN.dir/all
+CMakeFiles/THEBRAIN_AU.dir/all: CMakeFiles/BrainAssets.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_AU.dir/build.make CMakeFiles/THEBRAIN_AU.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_AU.dir/build.make CMakeFiles/THEBRAIN_AU.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=20,21,22,23,24,25,26,27,28,29,30,31,32 "Built target THEBRAIN_AU"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=32,33,34,35,36,37,38,39,40,41,42,43,44 "Built target THEBRAIN_AU"
 .PHONY : CMakeFiles/THEBRAIN_AU.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/THEBRAIN_AU.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 32
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 44
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/THEBRAIN_AU.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 0
 .PHONY : CMakeFiles/THEBRAIN_AU.dir/rule
@@ -298,7 +303,7 @@ THEBRAIN_AU: CMakeFiles/THEBRAIN_AU.dir/rule
 # codegen rule for target.
 CMakeFiles/THEBRAIN_AU.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_AU.dir/build.make CMakeFiles/THEBRAIN_AU.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=20,21,22,23,24,25,26,27,28,29,30,31,32 "Finished codegen for target THEBRAIN_AU"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=32,33,34,35,36,37,38,39,40,41,42,43,44 "Finished codegen for target THEBRAIN_AU"
 .PHONY : CMakeFiles/THEBRAIN_AU.dir/codegen
 
 # clean rule for target.
@@ -312,14 +317,15 @@ CMakeFiles/THEBRAIN_AU.dir/clean:
 # All Build rule for target.
 CMakeFiles/THEBRAIN_VST3.dir/all: CMakeFiles/THEBRAIN.dir/all
 CMakeFiles/THEBRAIN_VST3.dir/all: CMakeFiles/juce_vst3_helper.dir/all
+CMakeFiles/THEBRAIN_VST3.dir/all: CMakeFiles/BrainAssets.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_VST3.dir/build.make CMakeFiles/THEBRAIN_VST3.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_VST3.dir/build.make CMakeFiles/THEBRAIN_VST3.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=46,47,48,49,50,51,52,53,54,55,56,57,58 "Built target THEBRAIN_VST3"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=58,59,60,61,62,63,64,65,66,67,68,69,70 "Built target THEBRAIN_VST3"
 .PHONY : CMakeFiles/THEBRAIN_VST3.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/THEBRAIN_VST3.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 34
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 46
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/THEBRAIN_VST3.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 0
 .PHONY : CMakeFiles/THEBRAIN_VST3.dir/rule
@@ -331,7 +337,7 @@ THEBRAIN_VST3: CMakeFiles/THEBRAIN_VST3.dir/rule
 # codegen rule for target.
 CMakeFiles/THEBRAIN_VST3.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/THEBRAIN_VST3.dir/build.make CMakeFiles/THEBRAIN_VST3.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=46,47,48,49,50,51,52,53,54,55,56,57,58 "Finished codegen for target THEBRAIN_VST3"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=58,59,60,61,62,63,64,65,66,67,68,69,70 "Finished codegen for target THEBRAIN_VST3"
 .PHONY : CMakeFiles/THEBRAIN_VST3.dir/codegen
 
 # clean rule for target.
@@ -346,7 +352,7 @@ CMakeFiles/THEBRAIN_VST3.dir/clean:
 CMakeFiles/juce_vst3_helper.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=59,60 "Built target juce_vst3_helper"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=71,72 "Built target juce_vst3_helper"
 .PHONY : CMakeFiles/juce_vst3_helper.dir/all
 
 # Build rule for subdir invocation for target.
@@ -363,13 +369,45 @@ juce_vst3_helper: CMakeFiles/juce_vst3_helper.dir/rule
 # codegen rule for target.
 CMakeFiles/juce_vst3_helper.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=59,60 "Finished codegen for target juce_vst3_helper"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=71,72 "Finished codegen for target juce_vst3_helper"
 .PHONY : CMakeFiles/juce_vst3_helper.dir/codegen
 
 # clean rule for target.
 CMakeFiles/juce_vst3_helper.dir/clean:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/juce_vst3_helper.dir/build.make CMakeFiles/juce_vst3_helper.dir/clean
 .PHONY : CMakeFiles/juce_vst3_helper.dir/clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/BrainAssets.dir
+
+# All Build rule for target.
+CMakeFiles/BrainAssets.dir/all:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12 "Built target BrainAssets"
+.PHONY : CMakeFiles/BrainAssets.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/BrainAssets.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 12
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/BrainAssets.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles 0
+.PHONY : CMakeFiles/BrainAssets.dir/rule
+
+# Convenience name for target.
+BrainAssets: CMakeFiles/BrainAssets.dir/rule
+.PHONY : BrainAssets
+
+# codegen rule for target.
+CMakeFiles/BrainAssets.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/yhegab/Downloads/coding/THEBRAIN/THEBRAIN_juce/build/CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12 "Finished codegen for target BrainAssets"
+.PHONY : CMakeFiles/BrainAssets.dir/codegen
+
+# clean rule for target.
+CMakeFiles/BrainAssets.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/BrainAssets.dir/build.make CMakeFiles/BrainAssets.dir/clean
+.PHONY : CMakeFiles/BrainAssets.dir/clean
 
 #=============================================================================
 # Targets to build the dependencies of tests.
