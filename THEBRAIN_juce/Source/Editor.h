@@ -97,7 +97,7 @@ private:
         float alpha_ratio = 1;
         float max_level = *std::max_element (levels.begin(), levels.end());
         if (max_level <= -30.0f){
-            alpha_ratio =  1 + max_level/30.0f;
+            alpha_ratio =  2 + max_level/30.0f;
         }
         if (*std::max_element (levels.begin(), levels.end()) <= -60.0f) return;
         const double rate = processor.getSampleRate();
@@ -129,7 +129,7 @@ private:
         fill.closeSubPath();
         g.setColour (colour.withAlpha (0.15f * alpha_ratio));
         g.fillPath (fill);
-        g.setColour (colour);
+        g.setColour (colour.withAlpha (alpha_ratio));
         g.strokePath (line, juce::PathStrokeType (1.5f));
     }
 
