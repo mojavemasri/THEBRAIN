@@ -7,14 +7,21 @@ class ScopeView : public juce::Component, private juce::Timer
 {
 public:
     explicit ScopeView (Brain& b) : brain (b) { startTimerHz (30); }
-    bool showDry = false;
+    explicit ScopeView (Brain& b) : brain (b)
+    {
+        addAndMakeVisible (dryButton);
+        dryButton.onClick = [this] { repaint(); };
+        startTimerHz (30);
+    }
+
+    void resized() override { dryButton.setBounds (getWidth() - 110, 6, 100, 22); }
 
     void paint (juce::Graphics& g) override
     {
         g.fillAll (juce::Colour (0xff101418));
         g.setColour (juce::Colours::white.withAlpha (0.15f));
         g.drawHorizontalLine (getHeight() / 2, 0.0f, (float) getWidth());
-        if (showDry) trace (g, brain.scopeDry, juce::Colours::skyblue);
+        if (dryButton.getToggleState()) trace (g, brain.scopeDry, juce::Colours::skyblue);
         trace (g, brain.scopeWet, juce::Colours::orange);
     }
 
@@ -109,9 +116,10 @@ class BrainEditor : public juce::AudioProcessorEditor, private juce::Timer
     using APVTS = juce::AudioProcessorValueTreeState;
 public:
     BrainEditor (juce::AudioProcessor& proc, APVTS& s, Brain& brain)
-        : AudioProcessorEditor (proc), state (s), engine (brain), view (brain, s)
+        : AudioProcessorEditor (proc), state (s), engine (brain), view (brain, s), scope (brain)
     {
         addAndMakeVisible (view);
+        addAndMakeVisible (scope);
         addAndMakeVisible (syncButton);
         syncButton.setClickingTogglesState (true);
         syncButton.setColour (juce::TextButton::buttonOnColourId, juce::Colours::orange);
@@ -159,7 +167,7 @@ public:
             }
             addAndMakeVisible (controls.getLast());
         }
-        setSize (900, 700);
+        setSize (900, 850); 
     }
 
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff101418)); }
@@ -168,6 +176,8 @@ public:
     {
         auto area = getLocalBounds().reduced (10);
         view.setBounds (area.removeFromTop (220));
+        area.removeFromTop (8);
+        scope.setBounds (area.removeFromTop (150));
         syncButton.setBounds (view.getRight() - 110, view.getY() + 8, 100, 24);
         const int columns = 8, rows = (controls.size() + columns - 1) / columns;
         const int w = area.getWidth() / columns, h = area.getHeight() / juce::jmax (1, rows);
@@ -203,7 +213,9 @@ private:
     APVTS& state;
     Brain& engine;
     VoiceView view;
+    ScopeView scope;
     juce::TextButton syncButton { "Sync tempo" };
+    juce::ToggleButton dryButton { "Show dry" };
     std::unique_ptr<APVTS::ButtonAttachment> syncAttachment;
     juce::OwnedArray<juce::Label> labels;
     juce::OwnedArray<juce::Component> controls;
