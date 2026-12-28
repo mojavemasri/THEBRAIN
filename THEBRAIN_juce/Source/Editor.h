@@ -3,62 +3,20 @@
 #include "Brain.h"
 
 
-class ScopeView : public juce::Component, private juce::Timer
-{
-public:
-    explicit ScopeView (Brain& b) : brain (b) { startTimerHz (30); }
-    explicit ScopeView (Brain& b) : brain (b)
-    {
-        addAndMakeVisible (dryButton);
-        dryButton.onClick = [this] { repaint(); };
-        startTimerHz (30);
-    }
-
-    void resized() override { dryButton.setBounds (getWidth() - 110, 6, 100, 22); }
-
-    void paint (juce::Graphics& g) override
-    {
-        g.fillAll (juce::Colour (0xff101418));
-        g.setColour (juce::Colours::white.withAlpha (0.15f));
-        g.drawHorizontalLine (getHeight() / 2, 0.0f, (float) getWidth());
-        if (dryButton.getToggleState()) trace (g, brain.scopeDry, juce::Colours::skyblue);
-        trace (g, brain.scopeWet, juce::Colours::orange);
-    }
-
-private:
-    using Buffer = std::array<std::atomic<float>, Brain::scopeSize>;
-
-    void trace (juce::Graphics& g, const Buffer& data, juce::Colour colour)
-    {
-        const int n = Brain::scopeSize, shown = n / 2, oldest = brain.scopePos.load();
-        auto at = [&] (int i) { return data[(size_t) ((oldest + i) % n)].load(); };
-
-        int start = 0;                      // begin at a rising zero crossing, so it holds still
-        for (int i = 1; i < n - shown; ++i)
-            if (at (i - 1) <= 0.0f && at (i) > 0.0f) { start = i; break; }
-
-        juce::Path path;
-        for (int i = 0; i < shown; ++i)
-        {
-            const float px = juce::jmap ((float) i, 0.0f, (float) (shown - 1), 0.0f, (float) getWidth());
-            const float py = juce::jmap (juce::jlimit (-1.0f, 1.0f, at (start + i)),
-                                         -1.0f, 1.0f, (float) getHeight(), 0.0f);
-            if (i == 0) path.startNewSubPath (px, py);
-            else        path.lineTo (px, py);
-        }
-        g.setColour (colour);
-        g.strokePath (path, juce::PathStrokeType (1.5f));
-    }
-
-    void timerCallback() override { repaint(); }
-    Brain& brain;
-};
-
 // Dots are voices: left to right is pitch (log), height is loudness (dB).
 class VoiceView : public juce::Component, private juce::Timer
 {
 public:
-    VoiceView (Brain& b, juce::AudioProcessorValueTreeState& s) : brain (b), state (s) { startTimerHz (30); }
+    VoiceView (Brain& b, juce::AudioProcessorValueTreeState& s, juce::AudioProcessor& p)
+        : brain (b), state (s), processor (p)
+    {
+        wetDb.fill (-100.0f);
+        dryDb.fill (-100.0f);
+        addAndMakeVisible (dryButton);
+        startTimerHz (30);
+    }
+
+    void resized() override { dryButton.setBounds (getWidth() - 110, 38, 100, 22); }
 
     void paint (juce::Graphics& g) override
     {
@@ -87,10 +45,14 @@ public:
             g.setColour (juce::Colours::white.withAlpha (0.15f));
             g.drawVerticalLine ((int) x (f), 0.0f, h);
         }
-        g.setColour (juce::Colours::orange);
+        // live spectra, then faded voice markers on top
+        if (dryButton.getToggleState())
+            drawSpectrum (g, dryDb, juce::Colours::skyblue);
+        drawSpectrum (g, wetDb, juce::Colours::orange);
+
+        g.setColour (juce::Colours::orange.withAlpha (voiceAlpha));
         for (int v = 0; v < Brain::slots; ++v)
         {
-            juce::Path curve;
             const float amp = brain.showAmp[v].load (std::memory_order_relaxed);
             if (amp < 0.001f) continue;                             // below -60 dB
             const float px = x (brain.showFreq[v].load (std::memory_order_relaxed));
@@ -105,9 +67,85 @@ public:
     }
 
 private:
-    void timerCallback() override { repaint(); }
+    static constexpr int fftSize = Brain::scopeSize, bins = fftSize / 2 + 1;
+    static constexpr float voiceAlpha = 0.25f;          // stems and dots: 1.0 = solid
+    using Levels = std::array<float, bins>;
+    using Buffer = std::array<std::atomic<float>, fftSize>;
+
+    // turn the latest samples into a level in dB for each FFT bin
+    void analyse (const Buffer& data, Levels& levels)
+    {
+        std::array<float, 2 * fftSize> work {};
+        const int oldest = brain.scopePos.load();
+        for (int i = 0; i < fftSize; ++i)
+        {
+            const float window = 0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * (float) i / (float) fftSize);
+            work[(size_t) i] = window * data[(size_t) ((oldest + i) % fftSize)].load();
+        }
+        fft.performFrequencyOnlyForwardTransform (work.data(), true);
+
+        for (int k = 0; k < bins; ++k)
+        {
+            // same scale as the dots: a full-volume sine reads 0 dB
+            const float db = juce::Decibels::gainToDecibels (work[(size_t) k] * 4.0f / (float) fftSize, -100.0f);
+            levels[(size_t) k] = juce::jmax (db, levels[(size_t) k] - 3.0f);   // jump up, fall gently
+        }
+    }
+
+    void drawSpectrum (juce::Graphics& g, const Levels& levels, juce::Colour colour)
+    {
+        float alpha_ratio = 1;
+        float max_level = *std::max_element (levels.begin(), levels.end());
+        if (max_level <= -30.0f){
+            alpha_ratio =  1 + max_level/30.0f;
+        }
+        if (*std::max_element (levels.begin(), levels.end()) <= -60.0f) return;
+        const double rate = processor.getSampleRate();
+        if (rate <= 0.0) return;
+
+        const float w = (float) getWidth(), h = (float) getHeight();
+        auto binAt = [&] (float px) { return 20.0f * std::pow (1000.0f, px / w) * (float) (fftSize / rate); };
+
+        juce::Path line;
+        for (int px = 0; px < getWidth(); ++px)
+        {
+            const float from = juce::jlimit (0.0f, (float) (bins - 2), binAt ((float) px));
+            const float to   = juce::jlimit (0.0f, (float) (bins - 2), binAt ((float) px + 1.0f));
+
+            // low notes: blend between two bins. High notes: take the loudest bin in the pixel.
+            const int k = (int) from;
+            float db = juce::jmap (from - (float) k, levels[(size_t) k], levels[(size_t) k + 1]);
+            for (int j = k + 1; j <= (int) to; ++j)
+                db = juce::jmax (db, levels[(size_t) j]);
+
+            const float y = juce::jmap (juce::jlimit (-60.0f, 0.0f, db), -60.0f, 0.0f, h - 6.0f, 6.0f);
+            if (px == 0) line.startNewSubPath (0.0f, y);
+            else         line.lineTo ((float) px, y);
+        }
+
+        juce::Path fill (line);
+        fill.lineTo (w, h);
+        fill.lineTo (0.0f, h);
+        fill.closeSubPath();
+        g.setColour (colour.withAlpha (0.15f * alpha_ratio));
+        g.fillPath (fill);
+        g.setColour (colour);
+        g.strokePath (line, juce::PathStrokeType (1.5f));
+    }
+
+    void timerCallback() override
+    {
+        analyse (brain.scopeWet, wetDb);
+        analyse (brain.scopeDry, dryDb);
+        repaint();
+    }
+
     Brain& brain;
     juce::AudioProcessorValueTreeState& state;
+    juce::AudioProcessor& processor;
+    juce::dsp::FFT fft { Brain::order };
+    Levels wetDb {}, dryDb {};
+    juce::ToggleButton dryButton { "Show dry" };
 };
 
 // One control per parameter, so new parameters appear automatically.
@@ -116,10 +154,9 @@ class BrainEditor : public juce::AudioProcessorEditor, private juce::Timer
     using APVTS = juce::AudioProcessorValueTreeState;
 public:
     BrainEditor (juce::AudioProcessor& proc, APVTS& s, Brain& brain)
-        : AudioProcessorEditor (proc), state (s), engine (brain), view (brain, s), scope (brain)
+        : AudioProcessorEditor (proc), state (s), engine (brain), view (brain, s, proc)
     {
         addAndMakeVisible (view);
-        addAndMakeVisible (scope);
         addAndMakeVisible (syncButton);
         syncButton.setClickingTogglesState (true);
         syncButton.setColour (juce::TextButton::buttonOnColourId, juce::Colours::orange);
@@ -167,7 +204,7 @@ public:
             }
             addAndMakeVisible (controls.getLast());
         }
-        setSize (900, 850); 
+        setSize (900, 800); 
     }
 
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff101418)); }
@@ -175,9 +212,7 @@ public:
     void resized() override
     {
         auto area = getLocalBounds().reduced (10);
-        view.setBounds (area.removeFromTop (220));
-        area.removeFromTop (8);
-        scope.setBounds (area.removeFromTop (150));
+        view.setBounds (area.removeFromTop (320));
         syncButton.setBounds (view.getRight() - 110, view.getY() + 8, 100, 24);
         const int columns = 8, rows = (controls.size() + columns - 1) / columns;
         const int w = area.getWidth() / columns, h = area.getHeight() / juce::jmax (1, rows);
@@ -213,7 +248,6 @@ private:
     APVTS& state;
     Brain& engine;
     VoiceView view;
-    ScopeView scope;
     juce::TextButton syncButton { "Sync tempo" };
     juce::ToggleButton dryButton { "Show dry" };
     std::unique_ptr<APVTS::ButtonAttachment> syncAttachment;
